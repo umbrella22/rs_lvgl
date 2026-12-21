@@ -6,10 +6,15 @@ It can be used without `rs_lvgl`, `rs_lvgl_ui` or a Rust UI runtime.
 
 ```toml
 [dependencies]
-rs_lvgl_sys = { version = "0.8.1" }
+rs_lvgl_sys = { version = "0.9.0" }
 ```
 
 A C compiler and libclang are required. SDL and the C++ ThorVG provider are optional capabilities.
+
+When upgrading from 0.8, rebuild custom native inputs against the bundled
+9.6.1 headers. Initialize `lv_font_fmt_txt_dsc_t::glyph_bitmap_len` in raw Rust
+struct literals. A value of `0` preserves the historical unknown-length behavior
+for static C font arrays.
 
 ## Default configuration
 

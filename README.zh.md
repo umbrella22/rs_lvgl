@@ -1,5 +1,8 @@
 # rs_lvgl
 
+0.9.0 将原生引擎升级至 LVGL 9.6.1，纳入安全修复并更新 Rust 构建工具链。
+直接使用原始字体结构体或代码生成器的项目请参阅[迁移指南](docs/ui-api-migration.md)。
+
 0.8.1 更新了[可选的 EmbedScope 接入示例](examples/embedscope/README.md)，可以检查输入结果和已完成帧的像素。
 
 0.8.0 增加可配置的 RGB888/RGB565 显示缓冲区、渲染模式、无效区域对齐，以及独立的显示与输入周期。
@@ -54,8 +57,8 @@ cargo run -p rs_lvgl_ui --example studio --features showcase
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.8.1", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.8.1"
+rs_lvgl = { version = "0.9.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.9.0"
 ```
 
 `rs_lvgl` 和 `rs_lvgl_ui` 支持 `no_std`。在嵌入式设备上使用 UI 层时，
@@ -121,7 +124,7 @@ impl App for Counter {
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.8.1"
+version = "0.9.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"
@@ -149,7 +152,7 @@ features = [
 
 ## AI 编程助手
 
-仓库提供 `rs-lvgl-ui` 和 `rs-lvgl-native` 两个 skill，对应 rs_lvgl 0.8.0，包含可运行示例和集成说明。
+仓库提供 `rs-lvgl-ui` 和 `rs-lvgl-native` 两个 skill，对应 rs_lvgl 0.9.0，包含可运行示例和集成说明。
 安装命令：
 
 ```sh

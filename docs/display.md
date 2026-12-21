@@ -281,15 +281,15 @@ are preserved.
 ### Released dependencies
 
 The typed display, timing, RGB888 image and Canvas interfaces are available in
-0.8.0. Select matching crates from crates.io:
+0.8.0 and remain available in 0.9.0. Select matching crates from crates.io:
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.8.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.8.0"
+rs_lvgl = { version = "0.9.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.9.0"
 ```
 
-Update any direct `rs_lvgl_sys` or `rs_lvgl_codegen` dependencies to 0.8.0 as well.
+Update any direct `rs_lvgl_sys` or `rs_lvgl_codegen` dependencies to 0.9.0 as well.
 Resolve the consumer lockfile deliberately and inspect normal/build dependency
 sources, effective application `lv_conf.h`, target bindgen and the final linked
 provider. Keep one vendored LVGL provider. `rs_lvgl_sys` is both a normal and build

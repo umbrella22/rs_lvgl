@@ -1,5 +1,22 @@
 # UI API migration
 
+## 0.9.0 migration from 0.8
+
+Update `rs_lvgl_ui`, `rs_lvgl` and any direct `rs_lvgl_sys` or
+`rs_lvgl_codegen` dependencies to 0.9.0 together. This release vendors LVGL
+9.6.1 and updates the Rust build dependencies.
+
+| Area | Action for 0.9.0 |
+| --- | --- |
+| Raw font descriptors | Initialize `lv_font_fmt_txt_dsc_t::glyph_bitmap_len` with the known bitmap byte length when applicable. `0` preserves the historical unknown-length behavior for static C font arrays. Recompile generated fonts and native sources using the new headers. |
+| Direct code-generator integration | Update the syn dependency used with `rs_lvgl_codegen::LvType::from` to syn 3. AST types from syn 2 are incompatible at that public boundary. |
+| Native provider | Keep a single `rs_lvgl_sys` provider. Rebuild custom C and verify the effective target configuration and bindings against LVGL 9.6.1. |
+| Startup | Continue using explicit `init()` on platforms requiring `unsafe_no_autoinit` (or UI `no-autoinit`). The constructor upgrade preserves the default and explicit initialization modes. |
+
+Existing display registration, ordinary widget wrappers and declarative UI
+construction retain their APIs. The [native integration guide](../rs_lvgl_sys/README.md)
+describes configuration and build inputs.
+
 ## 0.8.0 migration from 0.7.0
 
 Update `rs_lvgl_ui`, `rs_lvgl`, and any direct `rs_lvgl_sys`/`rs_lvgl_codegen`

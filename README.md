@@ -1,5 +1,9 @@
 # rs_lvgl
 
+Version 0.9.0 updates the vendored engine to LVGL 9.6.1 with security fixes
+and refreshes the Rust build toolchain. See the [migration guide](docs/ui-api-migration.md)
+for raw font descriptors and direct code-generator integrations.
+
 Version 0.8.1 updates the [optional EmbedScope example](examples/embedscope/README.md)
 with input outcomes and completed-frame evidence.
 
@@ -61,8 +65,8 @@ Add the crates.io dependencies to your project:
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.8.1", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.8.1"
+rs_lvgl = { version = "0.9.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.9.0"
 ```
 
 `rs_lvgl` and `rs_lvgl_ui` support `no_std`. Embedded applications using the UI
@@ -132,7 +136,7 @@ Disable the default feature set to select the widgets and fonts you need:
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.8.1"
+version = "0.9.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"
@@ -163,7 +167,7 @@ The guides and GitHub Pages deployment are maintained in [rs_lvgl_website](https
 
 ## AI coding assistants
 
-The included `rs-lvgl-ui` and `rs-lvgl-native` skills target rs_lvgl 0.8.0, with runnable
+The included `rs-lvgl-ui` and `rs-lvgl-native` skills target rs_lvgl 0.9.0, with runnable
 examples and integration guidance for coding assistants. Install them with:
 
 ```sh

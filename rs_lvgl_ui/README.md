@@ -1,5 +1,9 @@
 # rs_lvgl_ui
 
+Version 0.9.0 uses the LVGL 9.6.1 security and maintenance release. The typed
+UI construction and display contracts remain available. See the
+[migration guide](../docs/ui-api-migration.md) for low-level compatibility.
+
 Version 0.8.0 adds controlled range/text editing, chart descriptors/history and
 custom properties with breaking chart/custom signatures. Follow the
 [migration guide](../docs/ui-api-migration.md) when upgrading from 0.6.0 and the
@@ -77,7 +81,7 @@ widgets are not compiled at all. The defaults keep the full set.
 ```toml
 [dependencies]
 [dependencies.rs_lvgl_ui]
-version = "0.8.1"
+version = "0.9.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-20",

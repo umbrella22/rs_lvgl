@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.0 — 2026-12-21
+
 ### Security
 
 - Update the vendored provider to LVGL 9.6.1, including upstream fixes for
@@ -28,6 +30,11 @@
   `glyph_bitmap_len`. Raw Rust struct literals must initialize the field
   (`0` retains the historical behavior for static C font arrays).
   Compile custom fonts and native code against the updated headers.
+- Direct users of `rs_lvgl_codegen::LvType::from` must pass a `syn::Type`
+  from syn 3. Update any direct syn dependency used at that boundary.
+- Align all four rs_lvgl crate dependencies to 0.9.0. The ordinary widget
+  wrappers and display/UI contracts retain their existing API. See the
+  [migration guide](docs/ui-api-migration.md).
 
 ## 0.8.1 — 2026-11-19
 

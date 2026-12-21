@@ -2,7 +2,7 @@
 
 `rs_lvgl_ui` 0.8.0 provides `child_if`, semantic value handlers, component slots,
 `typed::...` and `binding`. Install it from crates.io with
-`rs_lvgl_ui = "0.8.0"`. Existing root/prelude constructors still return
+`rs_lvgl_ui = "0.9.0"`. Existing root/prelude constructors still return
 `View<ComponentAction>`. Version 0.8.0 additionally provides
 controlled range bindings and editing options; see the
 [capability guide](ui-capability-depth.md).

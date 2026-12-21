@@ -1,6 +1,6 @@
 ---
 name: rs-lvgl-native
-description: Integrate or diagnose rs_lvgl_sys 0.8.0 with application lv_conf.h, custom C sources and fonts, feature projection and native rebuilds. Use for this vendored LVGL 9.6 provider, not as an external prebuilt LVGL or lightvgl-sys integration recipe.
+description: Integrate or diagnose rs_lvgl_sys 0.9.0 with application lv_conf.h, custom C sources and fonts, feature projection and native rebuilds. Use for this vendored LVGL 9.6 provider, not as an external prebuilt LVGL or lightvgl-sys integration recipe.
 ---
 
 # LVGL Rust Native Integration
@@ -8,10 +8,12 @@ description: Integrate or diagnose rs_lvgl_sys 0.8.0 with application lv_conf.h,
 ## Identify the provider
 
 Locate the resolved `rs_lvgl_sys` source and Cargo feature graph. This skill targets
-the rs_lvgl 0.8.0 vendored LVGL 9.6 provider in `umbrella22/rs_lvgl`; other crates with
+the rs_lvgl 0.9.0 vendored LVGL 9.6.1 provider in `umbrella22/rs_lvgl`; other crates with
 similar names have different configuration and ABI contracts. The source inputs
 are `rs_lvgl_sys/build.rs`, `build_support/inputs.rs`, `vendor/include-9.6/lv_conf.h`
 and `shims/`. Generated `bindings.rs` belongs to `OUT_DIR` and is not an edit target.
+Recompile custom font inputs against LVGL 9.6.1; raw font descriptor literals
+include `glyph_bitmap_len` (`0` retains the historical static-array behavior).
 
 The build always compiles vendored LVGL. Do not add a second provider from an SDK,
 assume a matching version proves ABI compatibility, or silently fall back from a
