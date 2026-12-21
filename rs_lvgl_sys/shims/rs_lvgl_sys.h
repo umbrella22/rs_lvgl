@@ -22,7 +22,8 @@ uint32_t lv_rs_barcode_width(const char *data, lv_barcode_encoding_t encoding, u
 #endif
 
 #if LV_USE_LOTTIE
-/* The source must be NUL terminated; length excludes that terminator. */
+/* The source must be NUL terminated; length excludes that terminator.
+ * Returns false if the widget's native playback animation is absent. */
 bool lv_rs_lottie_set_source(lv_obj_t *obj, const char *source, uint32_t length);
 #endif
 

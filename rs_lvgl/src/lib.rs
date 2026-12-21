@@ -126,7 +126,10 @@ pub unsafe fn deinit() {
 }
 
 #[cfg(not(feature = "unsafe_no_autoinit"))]
-#[ctor::ctor]
+// The configured native lv_init must be valid before main, without relying
+// on Rust std or other Rust constructors. Platforms that cannot satisfy that
+// startup contract use unsafe_no_autoinit and call init explicitly.
+#[ctor::ctor(unsafe)]
 fn once_init() {
     unsafe {
         rs_lvgl_sys::lv_init();

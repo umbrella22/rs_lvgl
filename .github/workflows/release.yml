@@ -54,8 +54,13 @@ jobs:
           fi
       - name: Test release failure controls
         run: python3 -m unittest discover -s scripts/tests -p 'test_release.py'
-      - name: Resolve dependencies
-        run: cargo generate-lockfile
+      - name: Fetch locked dependencies
+        run: |
+          # Historical tags predate the checked-in workspace lock.
+          if [ ! -f Cargo.lock ] && [ -n "$RELEASE_TAG" ]; then
+            cargo generate-lockfile
+          fi
+          cargo fetch --locked
       - name: Verify archives and extracted consumers
         run: python3 scripts/release.py verify "$RELEASE_TAG"
       - name: Keep package verification diagnostics
@@ -101,8 +106,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev g++ pkg-config
-      - name: Resolve dependencies
-        run: cargo generate-lockfile
+      - name: Fetch locked dependencies
+        run: |
+          # Historical tags predate the checked-in workspace lock.
+          if [ ! -f Cargo.lock ] && [ -n "$RELEASE_TAG" ]; then
+            cargo generate-lockfile
+          fi
+          cargo fetch --locked
       - name: Publish in dependency order and run registry consumers
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGOTOKEN }}

@@ -114,6 +114,32 @@ fn lottie_renders_moves_rejects_invalid_source_and_reinitializes() {
         assert_eq!(unsafe { rs_lvgl_sys::lv_anim_count_running() }, 0);
     }
 }
+
+#[test]
+fn lottie_checked_source_rejects_deleted_animation() {
+    let _guard = common::lock();
+    let display = common::init();
+    let mut ui = Ui::new(&display, common::theme()).unwrap();
+    ui.mount(&TestApp(6)).unwrap();
+    let obj = common::app_root().as_ptr();
+    let source = std::ffi::CString::new(include_str!("assets/moving-square.json")).unwrap();
+    // SAFETY: the mounted Lottie and its retained canvas are live. Deleting
+    // its native animation must leave the checked source setter safe to call.
+    unsafe {
+        assert!(!rs_lvgl_sys::lv_lottie_get_anim(obj).is_null());
+        assert!(rs_lvgl_sys::lv_anim_delete(obj.cast(), None));
+        assert!(rs_lvgl_sys::lv_lottie_get_anim(obj).is_null());
+        assert!(!rs_lvgl_sys::lv_rs_lottie_set_source(
+            obj,
+            source.as_ptr(),
+            source.as_bytes().len() as u32,
+        ));
+    }
+    ui.unmount();
+    advance(100);
+    assert_eq!(unsafe { rs_lvgl_sys::lv_anim_count_running() }, 0);
+}
+
 #[test]
 fn pinyin_commits_candidate_and_unbinds_when_textarea_disappears() {
     use std::ffi::CStr;

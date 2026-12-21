@@ -74,7 +74,7 @@ def main():
     identities = {
         "head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "toolchain": subprocess.check_output(["rustc", "-vV"], text=True).strip(),
-        "provider": "vendored LVGL 9.6.0",
+        "provider": "vendored LVGL 9.6.1",
         "lock_sha256": digest(ROOT / "Cargo.lock"),
         "sources": {str(path.relative_to(ROOT)): digest(path) for path in source_files},
     }

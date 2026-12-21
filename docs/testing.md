@@ -28,11 +28,13 @@ python3 scripts/check-display-contracts.py --locked --artifacts target/display-c
 python3 scripts/check-display-contracts.py --locked --repeat-lifecycle 3 --artifacts target/display-contracts
 ```
 
-`Cargo.lock` is ignored. Local receipts record its digest; `--locked --offline`
-requires an existing resolved lockfile and cached dependencies. CI first resolves
-dependencies, then uses `--locked` for subsequent checks. `--all-features` is not a
-supported replacement for the matrix: some features require nightly or external
-application hooks.
+The workspace and standalone EmbedScope application track their `Cargo.lock`
+files. CI uses `--locked` to exercise the recorded dependency graphs. Update the
+locks deliberately with dependency changes; local acceptance receipts record
+their digests. Independent fixture consumers resolve their own graphs.
+`--locked --offline` additionally requires cached dependencies.
+`--all-features` is not a supported replacement for the matrix because some
+features require nightly or application hooks.
 
 The [display checks](display.md) execute RGB888/RGB565/swapped pixel oracles across
 all three render modes and both buffer counts, asynchronous completion, deletion,

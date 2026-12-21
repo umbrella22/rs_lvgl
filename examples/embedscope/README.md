@@ -1,6 +1,6 @@
 # Optional EmbedScope diagnostics
 
-This standalone application connects published `rs_lvgl` / `rs_lvgl_ui` 0.8 to
+This standalone application connects published `rs_lvgl` / `rs_lvgl_ui` 0.8.1 to
 EmbedScope 0.6.0. It renders a counter and controlled brightness slider into a
 320 × 240 LVGL 9.6 memory display. Inspector reads the RGB888 flush output;
 there is no simulator window. Native pointer input sends typed `App::Action`
@@ -21,7 +21,7 @@ optimization and does not disable an explicitly selected feature.
 Download the CLI ZIP for your platform from [EmbedScope Releases](https://github.com/umbrella22/EmbedScope/releases/latest), extract it and add its directory to `PATH`. Running the example also requires Rust/Cargo, a native C compiler and libclang. SDL is not required. From the rs_lvgl repository root:
 
 ```sh
-cargo run --manifest-path examples/embedscope/Cargo.toml --features embedscope
+cargo run --locked --manifest-path examples/embedscope/Cargo.toml --features embedscope
 ```
 
 In another terminal:
@@ -68,10 +68,10 @@ cannot collect an outcome from the closed session.
 
 ```sh
 # Optimized reproduction with diagnostics retained
-cargo run --manifest-path examples/embedscope/Cargo.toml --release --features embedscope
+cargo run --locked --manifest-path examples/embedscope/Cargo.toml --release --features embedscope
 
 # Production configuration: no diagnostics feature selected
-cargo build --manifest-path examples/embedscope/Cargo.toml --release
+cargo build --locked --manifest-path examples/embedscope/Cargo.toml --release
 
 # Inspect normal/build dependencies; no escope-* package should appear
 cargo tree --manifest-path examples/embedscope/Cargo.toml --edges normal,build

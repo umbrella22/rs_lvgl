@@ -1,10 +1,10 @@
-// LVGL 9.6.0 bindgen + cc build (LVGL 9 line; originally ported from the
+// LVGL 9.6.1 bindgen + cc build (LVGL 9 line; originally ported from the
 // mLupine-lvgl-9 branch which vendored 9.2.2).
 //
-// Vendored LVGL: vendor/lvgl-9.6/  (LVGL v9.6.0 release tarball
-//   SHA256 b20ee3acc1bba13c62d854f9ebd62e4c51e0b443b1e0225892e86442defa84df
-//   from https://github.com/lvgl/lvgl/archive/refs/tags/v9.6.0.tar.gz;
-//   trimmed to the root build files + src/ + include/)
+// Vendored LVGL: vendor/lvgl-9.6/  (LVGL v9.6.1 release tarball
+//   SHA256 5ceff62b9d773b9c7b6e4f5ff062433c38283a5cc902ebff31dcc8ff19d9d7b8
+//   from https://github.com/lvgl/lvgl/archive/refs/tags/v9.6.1.tar.gz;
+//   trimmed to retained root files + src/ + include/ + widgets demo)
 // Vendored config: vendor/include-9.6/lv_conf.h (derived from upstream
 //   lv_conf_template.h with LV_USE_SNAPSHOT=1)
 //

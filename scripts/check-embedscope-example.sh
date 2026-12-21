@@ -8,9 +8,6 @@ host=$(rustc -vV | sed -n 's/^host: //p')
 [[ -n "$host" ]]
 # Force the host even when the invoking shell has an embedded Cargo target.
 unset "CARGO_TARGET_$(printf '%s' "$host" | tr '[:lower:]-' '[:upper:]_')_RUNNER"
-if [[ ! -f examples/embedscope/Cargo.lock ]]; then
-    cargo generate-lockfile --manifest-path "$manifest"
-fi
 mkdir -p "$artifact_dir"
 
 graph() {

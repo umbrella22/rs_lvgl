@@ -240,7 +240,7 @@ def main():
                 "cargo": subprocess.check_output(["cargo", "--version"], text=True).strip(),
                 "compiler": subprocess.check_output(["clang", "--version"], text=True).splitlines()[:2],
                 "features": FEATURES, "profile": "release/System allocator; debug/Meter separate",
-                "provider": "vendored LVGL 9.6.0", "allocator": "native BUILTIN 8MiB",
+                "provider": "vendored LVGL 9.6.1", "allocator": "native BUILTIN 8MiB",
                 "lock_sha256": sha(ROOT / "Cargo.lock"), "config_sha256": sha(config),
                 "base_config_sha256": sha(ROOT / "rs_lvgl_sys/vendor/include-9.6/lv_conf.h"),
                 "build_environment_sha256": {name: hashlib.sha256(value.encode()).hexdigest()

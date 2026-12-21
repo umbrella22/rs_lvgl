@@ -107,7 +107,7 @@ def main():
     report.update(binaries={k: {"path": v, "sha256": w.sha(Path(v))} for k, v in binaries.items()},
                   native_artifacts=native,
                   identity={"rustc": subprocess.check_output(["rustc", "-vV"], text=True).strip(),
-                            "host": host, "features": w.FEATURES, "provider": "vendored LVGL 9.6.0",
+                            "host": host, "features": w.FEATURES, "provider": "vendored LVGL 9.6.1",
                             "config_sha256": w.sha(config), "lock_sha256": w.sha(ROOT / "Cargo.lock"),
                             "fixture_sha256": w.sha(ROOT / "rs_lvgl_ui/tests/history_workloads.rs"),
                             "meter_sha256": w.sha(ROOT / "rs_lvgl_ui/tests/workloads/meter.rs")})

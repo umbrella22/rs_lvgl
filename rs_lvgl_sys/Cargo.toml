@@ -28,12 +28,12 @@ cty = "0.2.2"
 
 [build-dependencies]
 cc = "1.2"
-bindgen = "0.71"
+bindgen = "0.73"
 
 # Integration tests compile the real build script to exercise its config patch.
 [dev-dependencies]
 cc = "1.2"
-bindgen = "0.71"
+bindgen = "0.73"
 
 [features]
 # Compatibility no-op: the vendored configuration is the default. Applications

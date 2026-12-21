@@ -1,6 +1,6 @@
 # rs_lvgl_sys
 
-Independent `no_std` raw bindings for vendored LVGL 9.6.0. This crate compiles LVGL
+Independent `no_std` raw bindings for vendored LVGL 9.6.1. This crate compiles LVGL
 C sources and shims, then generates Rust declarations with bindgen/libclang.
 It can be used without `rs_lvgl`, `rs_lvgl_ui` or a Rust UI runtime.
 

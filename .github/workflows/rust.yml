@@ -39,8 +39,8 @@ jobs:
         run: |
           brew install sdl2 pkg-config
           echo "LIBRARY_PATH=$(pkg-config --variable=libdir sdl2)" >> "$GITHUB_ENV"
-      - name: Resolve workspace dependencies
-        run: cargo generate-lockfile
+      - name: Fetch locked workspace dependencies
+        run: cargo fetch --locked
       - name: Build and test serially
         run: |
           cargo build --workspace --locked
@@ -62,8 +62,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev g++ pkg-config libsdl2-dev xvfb xauth
-      - name: Resolve workspace dependencies
-        run: cargo generate-lockfile
+      - name: Fetch locked workspace dependencies
+        run: cargo fetch --locked
       - name: Test all UI capabilities
         run: cargo test -p rs_lvgl_ui --locked --features showcase,font-cjk-14,rust_timer -- --test-threads=1
       - name: Test control, chart and custom property contracts
@@ -109,8 +109,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev g++ pkg-config
-      - name: Resolve workspace dependencies
-        run: cargo generate-lockfile
+      - name: Fetch locked workspace dependencies
+        run: cargo fetch --locked
       - name: Check the public view API
         run: python3 scripts/check-ui-api.py --locked --artifacts target/ui-api-audit
       - name: Keep public API diagnostics
@@ -139,8 +139,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev g++ pkg-config
-      - name: Resolve workspace dependencies
-        run: cargo generate-lockfile
+      - name: Fetch locked workspace dependencies
+        run: cargo fetch --locked
       - name: Verify configuration and recovery
         run: python3 scripts/check-native-inputs.py --locked --artifacts target/native-input-audit
       - name: Keep configuration diagnostics
@@ -168,8 +168,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev g++ pkg-config
-      - name: Resolve workspace dependencies
-        run: cargo generate-lockfile
+      - name: Fetch locked workspace dependencies
+        run: cargo fetch --locked
       - name: Verify independent layout capabilities
         run: python3 scripts/check-layout-config.py --locked --artifacts target/layout-config-audit
       - name: Verify installed skills and downstream examples
@@ -216,8 +216,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang libclang-dev g++ pkg-config
-      - name: Resolve workspace dependencies
-        run: cargo generate-lockfile
+      - name: Fetch locked workspace dependencies
+        run: cargo fetch --locked
       - name: Verify strict balance and leak sensitivity
         run: python3 scripts/check-ui-leaks.py --locked --artifacts target/leak-audit
       - name: Measure descriptor updates with owned and static text

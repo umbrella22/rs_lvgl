@@ -786,7 +786,7 @@ mod test {
             let generated = definitions[0].code(&widget).unwrap();
             let method: syn::ImplItemFn = syn::parse2(generated.clone()).unwrap();
             assert_eq!(
-                method.sig.unsafety.is_some(),
+                matches!(method.sig.safety, syn::Safety::Unsafe(_)),
                 expected_unsafe,
                 "{generated}"
             );

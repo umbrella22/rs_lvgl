@@ -36,8 +36,9 @@ uint32_t lv_rs_loaded_resource_support(void)
 bool lv_rs_lottie_set_source(lv_obj_t *obj, const char *source, uint32_t length)
 {
     lv_lottie_t *lottie = (lv_lottie_t *)obj;
+    lv_anim_t *anim = lv_lottie_get_anim(obj);
     if (!source || !length || !lottie->tvg_anim || !lottie->tvg_paint ||
-        !lottie->tvg_canvas || !lottie->anim) return false;
+        !lottie->tvg_canvas || !anim) return false;
     if (tvg_picture_load_data(lottie->tvg_paint, source, length, "lottie", true) != TVG_RESULT_SUCCESS)
         return false;
     float frames = 0.0f, duration = 0.0f;
@@ -51,10 +52,10 @@ bool lv_rs_lottie_set_source(lv_obj_t *obj, const char *source, uint32_t length)
                                        buffer->header.h) != TVG_RESULT_SUCCESS) return false;
     uint32_t ms = (uint32_t)((double)duration * 1000.0 + 0.5);
     if (!ms) return false;
-    lv_anim_set_duration(lottie->anim, ms);
-    lottie->anim->act_time = 0;
-    lottie->anim->end_value = (int32_t)frames;
-    lottie->anim->reverse_play_in_progress = false;
+    lv_anim_set_duration(anim, ms);
+    anim->act_time = 0;
+    anim->end_value = (int32_t)frames;
+    anim->reverse_play_in_progress = false;
     lottie->last_rendered_time = 0;
     /* A new widget has not been laid out yet, so the animation callback's
      * visibility check can suppress frame zero. Finish the initial draw here,

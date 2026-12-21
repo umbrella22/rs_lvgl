@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Security
+
+- Update the vendored provider to LVGL 9.6.1, including upstream fixes for
+  GIF decoding (GHSA-727h-pcmp-4wh2), cached memory-mapped reads
+  (GHSA-j4m6-rm4m-6j95), indexed binary image decoding
+  (GHSA-7v3h-5xf7-w737) and binary font loading (GHSA-ppfh-jjp4-qwpr).
+
+### Fixed
+
+- Resolve the current Lottie playback animation through the LVGL API when
+  loading a checked source. Reject an absent or deleted animation safely.
+
+### Changed
+
+- Update the native build and wrapper generation toolchain to bindgen 0.73,
+  syn 3 and ctor 1, along with compatible dependency updates. Preserve
+  automatic and explicit initialization and no_std support.
+- Commit workspace and registry example Cargo lockfiles for reproducible CI
+  builds. Refresh the EmbedScope example to the released rs_lvgl 0.8.1.
+
+### Compatibility
+
+- The upstream font text descriptor `lv_font_fmt_txt_dsc_t` gains
+  `glyph_bitmap_len`. Raw Rust struct literals must initialize the field
+  (`0` retains the historical behavior for static C font arrays).
+  Compile custom fonts and native code against the updated headers.
+
 ## 0.8.1 — 2026-11-19
 
 ### Changed
