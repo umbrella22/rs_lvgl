@@ -56,6 +56,8 @@ See the [migration guide](docs/ui-api-migration.md) for changes since 0.9.0.
 
 ### Fixed
 
+- Pair ThorVG compression buffers with the LVGL allocator on growth and
+  destruction. This also fixes compilation with Emscripten 7.
 - Restore visibility and interaction when removing explicit hidden or
   disabled style overrides from a retained widget.
 - Preserve native child order when keyed siblings move across retained items
@@ -75,8 +77,6 @@ See the [migration guide](docs/ui-api-migration.md) for changes since 0.9.0.
 
 - Resolve the current Lottie playback animation through the LVGL API when
   loading a checked source. Reject an absent or deleted animation safely.
-- Pair ThorVG compression buffers with the LVGL allocator on growth and
-  destruction. This also fixes compilation with Emscripten 7.
 
 ### Changed
 
