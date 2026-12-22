@@ -3,7 +3,7 @@
 //!
 //! ```ignore
 //! Panel::new("Logs")
-//!     .action(panel::icon_button(theme, symbol::REFRESH, LogPanelAction::Reload))
+//!     .header_action(panel::icon_button(theme, symbol::REFRESH, LogPanelAction::Reload))
 //!     .child(crate::label(log))
 //!     .view(theme)
 //! ```
@@ -61,11 +61,6 @@ impl<M: Clone + 'static> Panel<M> {
     pub fn header_actions(mut self, actions: impl IntoIterator<Item = View<M>>) -> Self {
         self.actions.extend(actions);
         self
-    }
-
-    /// Compatibility spelling for [`Panel::header_action`].
-    pub fn action(self, action: impl Into<View<M>>) -> Self {
-        self.header_action(action)
     }
 
     /// Replace the body with one content view. Later child/children calls append.

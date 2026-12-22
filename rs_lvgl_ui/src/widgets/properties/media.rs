@@ -2,9 +2,20 @@
 
 use super::super::Props;
 use super::super::Retained;
+#[cfg(any(
+    feature = "widget-image",
+    feature = "widget-imagebutton",
+    feature = "widget-animimage"
+))]
 use crate::node::ImageSource;
 use crate::UiError;
+#[cfg(any(feature = "widget-imagebutton", feature = "widget-animimage"))]
 use alloc::boxed::Box;
+#[cfg(any(
+    feature = "widget-line",
+    feature = "widget-imagebutton",
+    feature = "widget-animimage"
+))]
 use alloc::vec::Vec;
 use core::ptr::NonNull;
 use rs_lvgl_sys::lv_obj_t;
@@ -28,8 +39,7 @@ pub(super) fn apply(
             // node exists; raw descriptors are the caller's responsibility.
             unsafe {
                 let rebuild = source_changed
-                    || (!matches!(retained, Retained::Image(_))
-                        && source.is_pixels());
+                    || (!matches!(retained, Retained::Image(_)) && source.is_pixels());
                 if rebuild {
                     let new_descriptor = source.descriptor();
                     let pointer = source.ptr(new_descriptor.as_deref());

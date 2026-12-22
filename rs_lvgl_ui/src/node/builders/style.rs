@@ -24,6 +24,7 @@ modifiers! {
     text_color(color: Color) => "Set the text color inherited by descendant labels.";
     border(color: Color, width: i16) => "Set border color and width in pixels. Negative widths fail validation.";
     radius(radius: i16) => "Set the corner radius in pixels. Negative radii fail validation.";
+    shadow_width(width: i16) => "Shadow blur diameter in pixels. Negative widths fail validation.";
     padding(padding: i16) => "Set all four inner paddings in pixels.";
     padding_left(padding: i16) => "Set left inner padding in pixels.";
     padding_right(padding: i16) => "Set right inner padding in pixels.";

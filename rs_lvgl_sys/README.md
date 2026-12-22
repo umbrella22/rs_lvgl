@@ -6,28 +6,35 @@ It can be used without `rs_lvgl`, `rs_lvgl_ui` or a Rust UI runtime.
 
 ```toml
 [dependencies]
-rs_lvgl_sys = { version = "0.9.0" }
+rs_lvgl_sys = { path = "../lv_binding_rust/rs_lvgl_sys" }
 ```
 
 A C compiler and libclang are required. SDL and the C++ ThorVG provider are optional capabilities.
 
-When upgrading from 0.8, rebuild custom native inputs against the bundled
-9.6.1 headers. Initialize `lv_font_fmt_txt_dsc_t::glyph_bitmap_len` in raw Rust
-struct literals. A value of `0` preserves the historical unknown-length behavior
-for static C font arrays.
+This example uses a sibling development checkout. Call `lv_init` explicitly
+on the UI thread. Compile custom sources against the bundled LVGL 9.6.1 headers.
 
 ## Default configuration
 
 With no application inputs, the build uses
 [`vendor/include-9.6/lv_conf.h`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_sys/vendor/include-9.6/lv_conf.h). Cargo widget/font
 features patch a copy in `OUT_DIR`; the checked-in header is never rewritten.
-The default allocator is CLIB and SDL is disabled.
+The default allocator is CLIB and SDL is disabled. The bundled header selects
+`LV_STDLIB_BUILTIN` for `LV_USE_STDLIB_STRING`, providing LVGL's own
+`lv_str*` routines. The application supplies any required C runtime symbols
+at link time. This crate does not export replacements for `strcmp`, `strlen`
+or other libc string functions.
 
-`minimal-config` selects core objects, label, button and Montserrat 14; explicit
-`widget-*` and `font-montserrat-*` features add capabilities and their native
-requirements. Without `minimal-config`, features add to the vendored defaults.
-`lv-demo-widgets` needs the full set and overrides `minimal-config` with a warning
-on this default configuration path.
+The default features `widgets-vendored` and `fonts-vendored` independently
+enable the widgets and fonts selected in the bundled header. With both off,
+the core includes objects, label, button and Montserrat 14. Add `widget-*`
+and `font-montserrat-*` capabilities as needed. Native prerequisites are
+enabled automatically. The official `lv-demo-widgets` requests both presets.
+
+Cargo combines features across consumers of the same target package. For a
+small build, set `default-features = false` on every direct dependency that
+would request these presets and inspect `cargo tree -e features -i rs_lvgl_sys`.
+Adding a reduced UI consumer preserves capabilities requested elsewhere.
 
 ## Application configuration
 
@@ -80,8 +87,8 @@ setting. Application headers and their transitive includes are tracked, includin
 changes to numeric expressions and `#undef` / redefinitions. Generated integer
 constants retain the default bindgen `u32`/`u64`/`i32`/`i64` policy.
 
-When `LVGL_CONFIG_PATH` is set, `minimal-config` does not modify the application
-header. Explicitly requested widget/font/extension capabilities must already be
+With `LVGL_CONFIG_PATH`, the application header takes precedence over both
+vendored presets. Explicitly requested widget/font/extension capabilities must already be
 enabled in its effective macros or the build fails. Native widget dependencies
 must also be valid in the supplied header. SDL must agree in both directions:
 the header enables `LV_USE_SDL` and Cargo enables `sdl` for library discovery/linking.

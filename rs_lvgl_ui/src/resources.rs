@@ -83,17 +83,28 @@ impl ImageResource {
 
     /// Accept native RGB888 bytes (B,G,R) with an explicit byte stride.
     /// Pixels and the stable descriptor are shared across clones and native users.
-    pub fn rgb888(width: u16, height: u16, stride: u32, pixels: Rc<[u8]>) -> Result<Self, ResourceError> {
+    pub fn rgb888(
+        width: u16,
+        height: u16,
+        stride: u32,
+        pixels: Rc<[u8]>,
+    ) -> Result<Self, ResourceError> {
         if rs_lvgl_sys::LV_DRAW_SW_SUPPORT_RGB888 == 0 {
             return Err(ResourceError::UnsupportedConfiguration);
         }
         Self::from_pixels(width, height, stride, pixels, rs_lvgl::ColorFormat::Rgb888)
     }
 
-    fn from_pixels(width: u16, height: u16, stride: u32, pixels: Rc<[u8]>, format: rs_lvgl::ColorFormat)
-        -> Result<Self, ResourceError>
-    {
-        if !resource_support().supported() { return Err(ResourceError::UnsupportedConfiguration); }
+    fn from_pixels(
+        width: u16,
+        height: u16,
+        stride: u32,
+        pixels: Rc<[u8]>,
+        format: rs_lvgl::ColorFormat,
+    ) -> Result<Self, ResourceError> {
+        if !resource_support().supported() {
+            return Err(ResourceError::UnsupportedConfiguration);
+        }
         let bytes = (stride as usize)
             .checked_mul(height as usize)
             .ok_or(ResourceError::InvalidLayout)?;
@@ -117,9 +128,7 @@ impl ImageResource {
         descriptor
             .header
             .set_magic(rs_lvgl_sys::LV_IMAGE_HEADER_MAGIC);
-        descriptor
-            .header
-            .set_cf(format.to_raw());
+        descriptor.header.set_cf(format.to_raw());
         descriptor.header.set_w(u32::from(width));
         descriptor.header.set_h(u32::from(height));
         descriptor.header.set_stride(stride);
@@ -169,12 +178,101 @@ impl Drop for FontData {
     }
 }
 
+/// When to read bitmaps from a trusted LVGL binary font file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GlyphLoading {
+    /// Read the complete font before returning.
+    Eager,
+    /// Retain the open file and read bitmaps synchronously during rendering.
+    OnDemand,
+}
+
 /// A loaded native font with a matching destructor and retained backing data.
-/// Static Font/Style/Theme remain Copy; this resource is Clone and thread-local.
+/// Font and Theme are Copy. This resource is Clone and thread-local.
 #[derive(Clone)]
 pub struct FontResource(Rc<FontData>);
 
 impl FontResource {
+    /// Load a trusted binary font using an ordinary LVGL filesystem path.
+    /// The driver must already be registered. A missing file or a rejected
+    /// font returns `UiError::InvalidProperty`. This never changes the
+    /// requested loading mode. Descriptors are resident in both modes.
+    ///
+    /// # Safety
+    /// Call on the serialized LVGL thread with a trusted, compatible binfont.
+    /// Use an ordinary file driver accepting C strings, never MEMFS or an
+    /// extended-path driver. Its callbacks must not unwind or reenter LVGL.
+    /// Keep the driver and file contents stable and readable through the
+    /// last on-demand font user. Only use synchronous software rendering.
+    /// Release all resources and mounted clones before native deinitialization.
+    pub unsafe fn from_binfont_file(
+        path: &core::ffi::CStr,
+        loading: GlyphLoading,
+    ) -> Result<Self, crate::UiError> {
+        if !rs_lvgl::is_initialized() {
+            return Err(crate::UiError::DisplayUnavailable);
+        }
+        validate_support()?;
+        if path.to_bytes().is_empty() {
+            return Err(crate::UiError::InvalidProperty);
+        }
+        let path = alloc::ffi::CString::from(path);
+        let descriptor = rs_lvgl_sys::lv_binfont_dsc_t {
+            path: path.as_ptr().cast(),
+            buffer: core::ptr::null(),
+            buffer_size: 0,
+            dynamic_glyph_load: loading == GlyphLoading::OnDemand,
+        };
+        // SAFETY: the driver receives an owned, terminated ordinary path.
+        // LVGL consumes the descriptor synchronously and owns the file on
+        // success. The matching destructor closes it before dropping path.
+        unsafe {
+            let raw = NonNull::new(rs_lvgl_sys::lv_binfont_create_ex(&descriptor))
+                .ok_or(crate::UiError::InvalidProperty)?;
+            Ok(Self::from_raw_owned(
+                raw,
+                path,
+                rs_lvgl_sys::lv_binfont_destroy,
+            ))
+        }
+    }
+
+    /// Cache 32 kerning pairs and 16 decoded masks for the built-in
+    /// Montserrat 14 font. Clone once per consumer, outside the view loop.
+    /// Large glyphs and raw bitmap requests use the original font decoder.
+    /// Requires initialized LVGL and synchronous software rendering on the
+    /// UI thread. Drop all clones before native deinitialization.
+    pub fn cached_montserrat_14() -> Result<Self, crate::UiError> {
+        Self::montserrat_14_with_masks(16)
+    }
+
+    /// Select 0 to 16 decoded glyph slots while retaining 32 metric pairs.
+    /// Each slot stores 192 bytes of mask data plus native metadata. Zero
+    /// disables mask caching. Larger values return `UiError::InvalidProperty`.
+    /// The same synchronous UI thread and lifetime rules as
+    /// [`Self::cached_montserrat_14`] apply.
+    pub fn montserrat_14_with_masks(mask_count: u8) -> Result<Self, crate::UiError> {
+        if mask_count > 16 {
+            return Err(crate::UiError::InvalidProperty);
+        }
+        if !rs_lvgl::is_initialized() {
+            return Err(crate::UiError::DisplayUnavailable);
+        }
+        validate_support()?;
+        // SAFETY: the shim allocates one owned descriptor and private cache.
+        // Its tables are static. The Rc retains the cache through native
+        // deletion and invokes only the matching LVGL destructor.
+        unsafe {
+            let raw = NonNull::new(rs_lvgl_sys::lv_rs_cached_montserrat_14_create(mask_count))
+                .ok_or(crate::UiError::Allocation)?;
+            Ok(Self::from_raw_owned(
+                raw,
+                (),
+                rs_lvgl_sys::lv_rs_cached_montserrat_14_destroy,
+            ))
+        }
+    }
+
     /// Transfer an already loaded native font and its backing data.
     ///
     /// # Safety

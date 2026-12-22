@@ -14,6 +14,11 @@
 
 #[cfg(feature = "components")]
 pub use crate::components;
+#[cfg(feature = "components")]
+pub use crate::{
+    virtual_list, virtual_text_list, PanelError, PanelScroll, RetainedScroll, ScrollDamage,
+    ScrollPanel, TextListCache, VirtualList,
+};
 pub use crate::constructors::*;
 pub use crate::typed;
 #[cfg(feature = "widget-gif")]
@@ -26,7 +31,7 @@ pub use crate::Lottie;
 pub use crate::QrCode;
 pub use crate::RenderDecision;
 pub use crate::{binding, Binding};
-pub use crate::{resource_support, FontResource, ResourceError, ResourceSupport};
+pub use crate::{resource_support, FontResource, GlyphLoading, ResourceError, ResourceSupport};
 pub use crate::{
     symbol, table_cell, Align, Angle, Animation, AnimationProperty, App, BlendMode, CalendarDate,
     Color, CustomObject, CustomWidget, CustomWidgetKind, DrainStats, Easing, Event, FlexAlign,

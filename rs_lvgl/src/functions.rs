@@ -1,5 +1,4 @@
 use crate::display::Display;
-use crate::input_device::InputDriver;
 use crate::{Event, LvError, LvResult, Obj, Widget};
 use core::ptr::NonNull;
 use core::sync::atomic::{AtomicU32, Ordering};
@@ -22,6 +21,9 @@ pub(crate) fn disp_get_default() -> Result<Display> {
 }
 
 pub(crate) fn get_str_act(disp: Option<&Display>) -> Result<Obj<'_>> {
+    if !crate::is_initialized() {
+        return Err(CoreError::ResourceNotAvailable);
+    }
     let scr_ptr = unsafe {
         rs_lvgl_sys::lv_display_get_screen_active(
             disp.map(|d| d.disp.as_ptr())
@@ -84,25 +86,24 @@ pub fn timer_handler() -> u32 {
 /// Value returned by [`timer_handler`] when no unpaused timer exists.
 pub const NO_TIMER_READY: u32 = rs_lvgl_sys::LV_NO_TIMER_READY;
 
+/// Send a synthetic, parameterless interaction. Draw events require native
+/// drawing context, and special payloads cannot be represented by this API.
 #[inline]
-pub fn event_send<W: for<'a> Widget<'a>>(
-    obj: &mut W,
-    event: Event<<W as Widget<'_>>::SpecialEvent>,
-) {
+pub fn event_send<'a, W: Widget<'a>>(obj: &mut W, event: Event<W::SpecialEvent>) -> LvResult<()> {
+    if !matches!(
+        event,
+        Event::Clicked
+            | Event::ShortClicked
+            | Event::LongPressed
+            | Event::LongPressedRepeat
+            | Event::ValueChanged
+    ) {
+        return Err(LvError::InvalidEvent);
+    }
+    // SAFETY: these interaction codes accept a null event parameter.
     unsafe {
-        rs_lvgl_sys::lv_obj_send_event(obj.raw().as_mut(), event.into(), ptr::null_mut());
-    };
-}
-
-#[allow(dead_code)]
-pub(crate) fn indev_drv_register<D>(input_device: &mut impl InputDriver<D>) -> LvResult<()> {
-    unsafe {
-        let indev = rs_lvgl_sys::lv_indev_create();
-        if indev.is_null() {
-            return Err(LvError::LvOOMemory);
-        }
-        input_device.set_descriptor(indev)?;
-    };
+        rs_lvgl_sys::lv_obj_send_event(obj.raw().as_ptr(), event.into(), ptr::null_mut());
+    }
     Ok(())
 }
 

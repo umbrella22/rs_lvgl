@@ -7,8 +7,8 @@ mod mapping;
 mod types;
 mod validation;
 
-pub(crate) use handlers::HandlerSet;
-pub use handlers::{EventHandler, Handlers, TextChangedHandler, ValueChangedHandler};
+pub use handlers::{EventHandler, TextChangedHandler};
+pub(crate) use handlers::{HandlerSet, Pending};
 pub use kind::WidgetKind;
 pub(crate) use types::Selector;
 pub use types::{
@@ -55,8 +55,10 @@ pub struct Node<M, K = crate::typed::Erased> {
     pub(crate) part_styles: Vec<(Selector, Style)>,
     pub(crate) keyboard_id: Option<u64>,
     pub(crate) grid_cell: Option<GridCell>,
+    #[cfg(feature = "components")]
+    pub(crate) text_rows: Option<crate::components::virtual_list::TextRows>,
     pub(crate) children: Vec<Node<M>>,
-    pub(crate) handlers: HandlerSet<M>,
+    pub(crate) handlers: Option<Pending<M>>,
     pub(crate) clickable: Option<bool>,
     pub(crate) scrollable: Option<bool>,
     pub(crate) checked: Option<bool>,
@@ -87,6 +89,8 @@ impl<M, K> Node<M, K> {
             | WidgetKind::Column
             | WidgetKind::Grid { .. }
             | WidgetKind::Label { .. } => Style::plain(),
+            #[cfg(feature = "components")]
+            WidgetKind::SharedLabel { .. } => Style::plain(),
             #[cfg(feature = "widget-span")]
             WidgetKind::Spans { .. } => Style::plain(),
             #[cfg(feature = "widget-arclabel")]
@@ -108,8 +112,10 @@ impl<M, K> Node<M, K> {
             part_styles: Vec::new(),
             keyboard_id: None,
             grid_cell: None,
+            #[cfg(feature = "components")]
+            text_rows: None,
             children: Vec::new(),
-            handlers: HandlerSet::default(),
+            handlers: None,
             clickable: None,
             scrollable: None,
             checked: None,
@@ -146,6 +152,8 @@ impl<M, K> Node<M, K> {
             part_styles: self.part_styles,
             keyboard_id: self.keyboard_id,
             grid_cell: self.grid_cell,
+            #[cfg(feature = "components")]
+            text_rows: self.text_rows,
             children: self.children,
             handlers: self.handlers,
             clickable: self.clickable,
@@ -160,5 +168,54 @@ impl<M, K> Node<M, K> {
             #[cfg(feature = "input-gridnav")]
             grid_navigation: self.grid_navigation,
         }
+    }
+}
+
+#[cfg(test)]
+mod storage_tests {
+    use crate::{button_static, label_static, row, style, State, View};
+    use core::mem::size_of;
+
+    #[test]
+    fn passive_nodes_do_not_pay_for_action_size_or_unused_capacity() {
+        assert_eq!(size_of::<View<()>>(), size_of::<View<[u8; 512]>>());
+        let tree: View<()> = row([
+            label_static("Status"),
+            button_static("Apply").state_style(State::PRESSED, style().opacity(200)),
+        ]);
+        assert_eq!(tree.children.capacity(), 2);
+        assert_eq!(tree.children[1].part_styles.capacity(), 1);
+        assert!(tree.children.iter().all(|child| child.handlers.is_none()));
+        assert!(tree.style.extended.is_none());
+        assert!(tree.children[0].style.extended.is_none());
+        let active = button_static("Go").on_click(1);
+        assert_eq!(active.handlers.unwrap().into_set().click, Some(1));
+    }
+
+    #[test]
+    fn mixed_typed_children_erase_at_the_parent_boundary() {
+        let tree: View<()> = crate::column([])
+            .child(crate::typed::label("Ready"))
+            .child(crate::typed::button("Apply"));
+        assert_eq!(tree.children.len(), 2);
+    }
+
+    #[test]
+    fn extended_style_clone_is_copy_on_write() {
+        let original = style().shadow_width(3).letter_spacing(2);
+        let shared = original.clone();
+        assert!(alloc::rc::Rc::ptr_eq(
+            original.extended.as_ref().unwrap(),
+            shared.extended.as_ref().unwrap(),
+        ));
+        let edited = shared.shadow_width(0).letter_spacing(4);
+        assert_eq!(original.shadow_width, 3);
+        assert_eq!(edited.shadow_width, 0);
+        assert_eq!(original.extended.unwrap().letter_spacing, Some(2));
+        assert_eq!(edited.extended.unwrap().letter_spacing, Some(4));
+        let accent = crate::Style::accent(&crate::Theme::dark());
+        assert!(accent.extended.is_none());
+        assert!(accent.is_set(crate::theme::STYLE_SHADOW_WIDTH));
+        assert_eq!(style().shadow_width(7).merged(accent).shadow_width, 0);
     }
 }

@@ -1,14 +1,13 @@
-#[cfg(not(feature = "custom_allocator"))]
 #[test]
-fn startup_and_reinitialization_match_the_selected_mode() {
+fn startup_requires_explicit_initialization_in_every_lifecycle() {
     // This test is the only LVGL user in its integration-test process. It
     // checks the native state before the first explicit call to init().
-    unsafe {
-        assert_eq!(
-            rs_lvgl::sys::lv_is_initialized(),
-            !cfg!(feature = "unsafe_no_autoinit"),
-        );
-    }
+    assert!(!rs_lvgl::is_initialized());
+    assert!(matches!(
+        rs_lvgl::Display::register::<_, 64>(8, 8, |_| {}),
+        Err(rs_lvgl::DisplayError::NotAvailable)
+    ));
+    assert!(!rs_lvgl::is_initialized());
 
     for _ in 0..2 {
         rs_lvgl::init();

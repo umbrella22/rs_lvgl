@@ -48,6 +48,14 @@ fn update_inner<M: Clone + 'static>(
             _ => false,
         }
         || widgets::needs_recreate(&mounted.props, &node.kind);
+    // A plain container and a private viewport or row clip have different
+    // ownership of position and scroll flags, even if their keys coincide.
+    #[cfg(feature = "components")]
+    let replace = replace
+        || !node
+            .interaction
+            .placement
+            .same_role(mounted.interaction.placement);
     if replace {
         return recreate(mounted, node, queue, counters);
     }
@@ -64,6 +72,8 @@ fn update_inner<M: Clone + 'static>(
         part_styles,
         keyboard_id,
         grid_cell,
+        #[cfg(feature = "components")]
+        text_rows,
         children,
         handlers,
         clickable,
@@ -125,7 +135,9 @@ fn update_inner<M: Clone + 'static>(
         // Active pages are controlled like other interactive values: they
         // are compared with the native widget, which the user may have
         // changed.
+        #[cfg(any(feature = "widget-tabview", feature = "widget-tileview"))]
         let obj = mounted.obj;
+        #[cfg(feature = "widget-tileview")]
         let pages = mounted.pages.as_deref().unwrap_or(&[]);
         let write_active = match (&mounted.props, &props) {
             #[cfg(feature = "widget-tabview")]
@@ -198,8 +210,10 @@ fn update_inner<M: Clone + 'static>(
         if let Props::Grid { columns, rows } = &props {
             let (columns, rows) = widgets::grid_descriptors(columns, rows);
             widgets::set_grid_descriptors(mounted.obj, &columns, &rows);
-            mounted.grid_columns = Some(columns);
-            mounted.grid_rows = Some(rows);
+            mounted.grid = Some(alloc::boxed::Box::new(super::GridDescriptors {
+                _columns: columns,
+                _rows: rows,
+            }));
         }
     }
     if mounted.grid_cell != grid_cell {
@@ -215,6 +229,8 @@ fn update_inner<M: Clone + 'static>(
         mounted.parts.children_parent(mounted.obj),
         old_children,
         children,
+        #[cfg(feature = "components")]
+        text_rows,
         queue,
         counters,
         first_index,

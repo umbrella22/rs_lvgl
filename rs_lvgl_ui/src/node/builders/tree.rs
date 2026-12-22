@@ -1,9 +1,17 @@
 //! Tree composition, styling and grid placement.
 
-use crate::node::{GridAlign, GridCell, Key, NativePart, Node, Selector, State, WidgetKind};
+use crate::node::{GridAlign, GridCell, Key, NativePart, Node, Selector, State};
 use crate::Style;
 
 impl<M, K> Node<M, K> {
+    fn push_part(&mut self, selector: Selector, style: Style) {
+        // Most stateful nodes have just one selector. Avoid reserving four styles.
+        if self.part_styles.is_empty() {
+            self.part_styles.reserve_exact(1);
+        }
+        self.part_styles.push((selector, style));
+    }
+
     /// Retain a loaded font for this node's main style and inherited children.
     /// This overrides a static main-style font; removing it restores that style.
     pub fn font_resource(mut self, font: crate::FontResource) -> Self {
@@ -41,9 +49,9 @@ impl<M, K> Node<M, K> {
     {
         let supported = match self.kind {
             #[cfg(feature = "widget-slider")]
-            WidgetKind::Slider { .. } => true,
+            crate::WidgetKind::Slider { .. } => true,
             #[cfg(feature = "widget-switch")]
-            WidgetKind::Switch { .. } => true,
+            crate::WidgetKind::Switch { .. } => true,
             _ => false,
         };
         self.semantic_part_style(
@@ -70,9 +78,9 @@ impl<M, K> Node<M, K> {
     {
         let supported = match self.kind {
             #[cfg(feature = "widget-slider")]
-            WidgetKind::Slider { .. } => true,
+            crate::WidgetKind::Slider { .. } => true,
             #[cfg(feature = "widget-bar")]
-            WidgetKind::ProgressBar { .. } => true,
+            crate::WidgetKind::ProgressBar { .. } => true,
             _ => false,
         };
         self.semantic_part_style(
@@ -93,7 +101,7 @@ impl<M, K> Node<M, K> {
         property: crate::Property,
     ) -> Self {
         if supported {
-            self.part_styles.push((Selector::new(part, state), style));
+            self.push_part(Selector::new(part, state), style);
         } else {
             self.record_invalid_property(property);
         }
@@ -107,8 +115,7 @@ impl<M, K> Node<M, K> {
     /// patch, including fields it leaves unset. Replacing or removing a part style restores the class defaults for
     /// that part when the view updates.
     pub fn native_part_style(mut self, part: NativePart, style: Style) -> Self {
-        self.part_styles
-            .push((Selector::new(part, State::DEFAULT), style));
+        self.push_part(Selector::new(part, State::DEFAULT), style);
         self
     }
 
@@ -124,7 +131,7 @@ impl<M, K> Node<M, K> {
 
     /// Apply a style to one widget part while `state` is active.
     pub fn native_part_state_style(mut self, part: NativePart, state: State, style: Style) -> Self {
-        self.part_styles.push((Selector::new(part, state), style));
+        self.push_part(Selector::new(part, state), style);
         self
     }
 
@@ -147,6 +154,9 @@ impl<M, K> Node<M, K> {
     where
         K: crate::typed::Supports<crate::typed::capability::Children>,
     {
+        if self.children.is_empty() {
+            self.children.reserve_exact(1);
+        }
         self.children.push(child.into());
         self
     }
@@ -175,7 +185,12 @@ impl<M, K> Node<M, K> {
     where
         K: crate::typed::Supports<crate::typed::capability::Children>,
     {
-        self.children.extend(children);
+        let iter = children.into_iter();
+        let (lower, upper) = iter.size_hint();
+        if upper == Some(lower) {
+            self.children.reserve_exact(lower);
+        }
+        self.children.extend(iter);
         self
     }
 }

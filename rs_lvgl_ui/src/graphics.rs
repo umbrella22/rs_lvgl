@@ -5,6 +5,11 @@ use core::ptr::NonNull;
 
 pub(crate) struct DrawBuffer(pub(crate) NonNull<rs_lvgl_sys::lv_draw_buf_t>);
 impl DrawBuffer {
+    #[cfg(any(
+        feature = "widget-canvas",
+        feature = "widget-gif",
+        feature = "widget-lottie"
+    ))]
     pub(crate) fn stride(width: u16, height: u16) -> Result<u32, UiError> {
         if width == 0 || height == 0 {
             return Err(UiError::InvalidProperty);

@@ -8,7 +8,7 @@ use super::{
     STYLE_FG, STYLE_FLOATING, STYLE_FONT, STYLE_GAP, STYLE_GROW, STYLE_HEIGHT, STYLE_HIDDEN,
     STYLE_JUSTIFY_CONTENT, STYLE_MAX_HEIGHT, STYLE_MAX_WIDTH, STYLE_MIN_HEIGHT, STYLE_MIN_WIDTH,
     STYLE_OFFSET, STYLE_OPACITY, STYLE_PAD_BOTTOM, STYLE_PAD_LEFT, STYLE_PAD_RIGHT, STYLE_PAD_TOP,
-    STYLE_RADIUS, STYLE_TEXT_ALIGN, STYLE_WIDTH,
+    STYLE_RADIUS, STYLE_SHADOW_WIDTH, STYLE_TEXT_ALIGN, STYLE_WIDTH,
 };
 use crate::node::{Align, Color, FlexAlign, Font, Size, TextAlign};
 
@@ -50,6 +50,13 @@ impl Style {
     pub fn radius(mut self, radius: i16) -> Self {
         self.radius = radius;
         self.set |= STYLE_RADIUS;
+        self
+    }
+
+    /// Shadow blur diameter in pixels. Negative widths are rejected on mount/update.
+    pub fn shadow_width(mut self, width: i16) -> Self {
+        self.shadow_width = width;
+        self.set |= STYLE_SHADOW_WIDTH;
         self
     }
 

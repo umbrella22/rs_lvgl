@@ -1,7 +1,23 @@
 //! Stable buffers and private native sub-objects held by mounted nodes.
 
-use alloc::{boxed::Box, vec::Vec};
+#[cfg(any(
+    feature = "widget-chart",
+    feature = "widget-image",
+    feature = "widget-gif",
+    feature = "widget-imagebutton",
+    feature = "widget-animimage"
+))]
+use alloc::boxed::Box;
+#[cfg(any(
+    feature = "widget-line",
+    feature = "widget-buttonmatrix",
+    feature = "widget-imagebutton",
+    feature = "widget-animimage",
+    feature = "widget-calendar"
+))]
+use alloc::vec::Vec;
 use core::ptr::NonNull;
+#[cfg(any(feature = "widget-textarea", feature = "widget-buttonmatrix"))]
 use cstr_core::CString;
 use rs_lvgl_sys::lv_obj_t;
 
@@ -35,20 +51,25 @@ pub(crate) enum Retained {
     // The fields are only held, never read: LVGL reads them through the
     // pointers installed when they were created.
     /// A generated image descriptor (`lv_image_set_src` stores the pointer).
+    #[cfg(feature = "widget-image")]
     Image(#[allow(dead_code)] Box<rs_lvgl_sys::lv_image_dsc_t>),
     /// Line points (`lv_line_set_points` stores the pointer).
+    #[cfg(feature = "widget-line")]
     Points(#[allow(dead_code)] Vec<rs_lvgl_sys::lv_point_precise_t>),
     /// A button matrix map (`lv_buttonmatrix_set_map` stores the array and
     /// the strings it points to).
+    #[cfg(feature = "widget-buttonmatrix")]
     Map {
         _texts: Vec<CString>,
         _pointers: Vec<*const cty::c_char>,
     },
     /// Generated image descriptors referenced by an image button
     /// (`lv_imagebutton_set_src` stores the pointers).
+    #[cfg(feature = "widget-imagebutton")]
     Images(#[allow(dead_code)] Vec<Box<rs_lvgl_sys::lv_image_dsc_t>>),
     /// Animated image frames (`lv_animimg_set_src` stores the pointer
     /// array, and the image stores the current frame's pointer).
+    #[cfg(feature = "widget-animimage")]
     Frames {
         _descriptors: Vec<Box<rs_lvgl_sys::lv_image_dsc_t>>,
         _pointers: Vec<*const cty::c_void>,

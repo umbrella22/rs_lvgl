@@ -63,8 +63,8 @@ impl App for InputDemo {
                         .key(Key::Named("add"))
                         .shadow_width(0)
                         .outline_width(0)
-                        .state_style(State::FOCUSED, focus)
-                        .state_style(State::FOCUS_KEY, focus)
+                        .state_style(State::FOCUSED, focus.clone())
+                        .state_style(State::FOCUS_KEY, focus.clone())
                         .on_click(InputDemoAction::Add)
                         .on_key(InputDemoAction::Key),
                 )
@@ -73,8 +73,8 @@ impl App for InputDemo {
                         .key(Key::Named("reset"))
                         .shadow_width(0)
                         .outline_width(0)
-                        .state_style(State::FOCUSED, focus)
-                        .state_style(State::FOCUS_KEY, focus)
+                        .state_style(State::FOCUSED, focus.clone())
+                        .state_style(State::FOCUS_KEY, focus.clone())
                         .on_click(InputDemoAction::Reset)
                         .on_key(InputDemoAction::Key),
                 ),
@@ -89,7 +89,7 @@ impl App for InputDemo {
             .padding(8)
             .gap(8)
             .outline_width(0)
-            .state_style(State::FOCUSED, focus)
+            .state_style(State::FOCUSED, focus.clone())
             .state_style(State::FOCUS_KEY, focus)
             .scroll_direction(ScrollDirection::VERTICAL)
             .focusable(true)

@@ -1,6 +1,5 @@
 //! Typed adapters share the ordinary constructors and descriptor storage.
 use super::kind;
-use crate::binding::{NumericInput, TextInput, ToggleInput};
 use crate::prelude::*;
 use crate::Node;
 use alloc::string::String;
@@ -76,7 +75,11 @@ pub fn range_slider<M>(
 
 #[cfg(feature = "widget-slider")]
 /// Typed version of [`crate::slider`].
-pub fn slider<M>(min: i32, max: i32, value: impl NumericInput<M>) -> Node<M, kind::Slider> {
+pub fn slider<M>(
+    min: i32,
+    max: i32,
+    value: impl crate::binding::NumericInput<M>,
+) -> Node<M, kind::Slider> {
     value.into_numeric_node(|value| crate::slider(min, max, value).cast_kind())
 }
 
@@ -85,14 +88,14 @@ pub fn slider<M>(min: i32, max: i32, value: impl NumericInput<M>) -> Node<M, kin
 pub fn progress_bar<M>(
     min: i32,
     max: i32,
-    value: impl NumericInput<M>,
+    value: impl crate::binding::NumericInput<M>,
 ) -> Node<M, kind::ProgressBar> {
     value.into_numeric_node(|value| crate::progress_bar(min, max, value).cast_kind())
 }
 
 #[cfg(feature = "widget-switch")]
 /// Typed version of [`crate::switch`].
-pub fn switch<M>(checked: impl ToggleInput<M>) -> Node<M, kind::Switch> {
+pub fn switch<M>(checked: impl crate::binding::ToggleInput<M>) -> Node<M, kind::Switch> {
     checked.into_toggle_node(|checked| crate::switch(checked).cast_kind())
 }
 
@@ -100,14 +103,14 @@ pub fn switch<M>(checked: impl ToggleInput<M>) -> Node<M, kind::Switch> {
 /// Typed version of [`crate::checkbox`].
 pub fn checkbox<M>(
     text: impl Into<String>,
-    checked: impl ToggleInput<M>,
+    checked: impl crate::binding::ToggleInput<M>,
 ) -> Node<M, kind::Checkbox> {
     checked.into_toggle_node(|checked| crate::checkbox(text, checked).cast_kind())
 }
 
 #[cfg(feature = "widget-textarea")]
 /// Typed version of [`crate::textarea`].
-pub fn textarea<M>(text: impl TextInput<M>) -> Node<M, kind::Textarea> {
+pub fn textarea<M>(text: impl crate::binding::TextInput<M>) -> Node<M, kind::Textarea> {
     text.into_text_node(|text| crate::textarea(text).cast_kind())
 }
 
@@ -122,7 +125,11 @@ pub fn dropdown<M>(
 
 #[cfg(feature = "widget-arc")]
 /// Typed version of [`crate::arc`].
-pub fn arc<M>(min: i32, max: i32, value: impl NumericInput<M>) -> Node<M, kind::Arc> {
+pub fn arc<M>(
+    min: i32,
+    max: i32,
+    value: impl crate::binding::NumericInput<M>,
+) -> Node<M, kind::Arc> {
     value.into_numeric_node(|value| crate::arc(min, max, value).cast_kind())
 }
 
@@ -143,7 +150,11 @@ pub fn roller<M>(
 
 #[cfg(feature = "widget-spinbox")]
 /// Typed version of [`crate::spinbox`].
-pub fn spinbox<M>(min: i32, max: i32, value: impl NumericInput<M>) -> Node<M, kind::Spinbox> {
+pub fn spinbox<M>(
+    min: i32,
+    max: i32,
+    value: impl crate::binding::NumericInput<M>,
+) -> Node<M, kind::Spinbox> {
     value.into_numeric_node(|value| crate::spinbox(min, max, value).cast_kind())
 }
 

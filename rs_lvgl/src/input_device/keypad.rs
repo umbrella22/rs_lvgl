@@ -103,6 +103,10 @@ impl Keypad {
         // SAFETY: the platform initializes LVGL and calls on its UI thread.
         unsafe {
             let indev = NonNull::new(rs_lvgl_sys::lv_indev_create()).ok_or(LvError::LvOOMemory)?;
+            if rs_lvgl_sys::lv_indev_get_read_timer(indev.as_ptr()).is_null() {
+                rs_lvgl_sys::lv_indev_delete(indev.as_ptr());
+                return Err(LvError::LvOOMemory);
+            }
             let reader = Box::into_raw(reader);
             let delete = rs_lvgl_sys::lv_indev_add_event_cb(
                 indev.as_ptr(),
@@ -164,7 +168,7 @@ impl Drop for Keypad {
         if let Some(indev) = self.descriptor.take() {
             // SAFETY: the deletion hook clears this cell on external deletion.
             // The UI thread contract excludes concurrent reads or deletion.
-            unsafe { rs_lvgl_sys::lv_indev_delete(indev.as_ptr()) };
+            unsafe { super::retire_device(indev) };
         }
     }
 }

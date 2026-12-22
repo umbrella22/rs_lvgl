@@ -1,6 +1,6 @@
 ---
 name: rs-lvgl-native
-description: Integrate or diagnose rs_lvgl_sys 0.9.0 with application lv_conf.h, custom C sources and fonts, feature projection and native rebuilds. Use for this vendored LVGL 9.6 provider, not as an external prebuilt LVGL or lightvgl-sys integration recipe.
+description: Integrate or diagnose the development rs_lvgl_sys with application lv_conf.h, custom C sources and fonts, feature projection and native rebuilds. Use for this vendored LVGL 9.6 provider, not as an external prebuilt LVGL or lightvgl-sys integration recipe.
 ---
 
 # LVGL Rust Native Integration
@@ -8,7 +8,7 @@ description: Integrate or diagnose rs_lvgl_sys 0.9.0 with application lv_conf.h,
 ## Identify the provider
 
 Locate the resolved `rs_lvgl_sys` source and Cargo feature graph. This skill targets
-the rs_lvgl 0.9.0 vendored LVGL 9.6.1 provider in `umbrella22/rs_lvgl`; other crates with
+the development checkout with its vendored LVGL 9.6.1 provider in `umbrella22/rs_lvgl`; other crates with
 similar names have different configuration and ABI contracts. The source inputs
 are `rs_lvgl_sys/build.rs`, `build_support/inputs.rs`, `vendor/include-9.6/lv_conf.h`
 and `shims/`. Generated `bindings.rs` belongs to `OUT_DIR` and is not an edit target.
@@ -28,19 +28,19 @@ selected rs_lvgl release before using its UI API.
 
 Use [the application-input recipe](references/application-inputs.md) when supplying
 a configuration, C source or font. The header is authoritative. Cargo's explicit
-widget/font/extension capabilities must agree with it; `minimal-config` does not
-subtract capabilities from an application-owned header. Without an application
-header, preserve the current vendored configuration and additive feature behavior.
+widget/font/extension capabilities must agree with it. With the bundled header,
+`widgets-vendored` and `fonts-vendored` enable the two default presets. Disable
+defaults across consumers to select a smaller additive set. Call `rs_lvgl::init()`
+on the UI thread before allocating native resources.
 
 ## Trace configuration across the build
 
 C compilation, target bindgen and the Rust public API must use the same effective
-header, defines, alignment and target ABI. `rs_lvgl_sys` is both a normal and a build
-dependency of `rs_lvgl`; those feature sets can differ. The wrapper generator must use
-`DEP_LVGL_BINDINGS` and capability metadata from the linked normal dependency,
-not a host build artifact found by scanning target directories.
+header, defines, alignment and target ABI. The wrapper takes `DEP_LVGL_BINDINGS`
+and capability metadata from the linked target dependency. Host build artifacts
+cannot describe the target ABI.
 
-Version 0.6.0 publishes `DEP_LVGL_LAYOUTS` from effective preprocessed target
+The provider publishes `DEP_LVGL_LAYOUTS` from effective preprocessed target
 macros. Its handwritten Flex/Grid wrappers follow that metadata independently.
 Verify the resolved source and consumer header when disabling either layout.
 The declarative UI uses Flex/Grid and requires their supported configuration.
@@ -61,9 +61,8 @@ monitor zeros do not establish leak freedom.
 For host diagnostics, download the matching CLI ZIP or Inspector from [EmbedScope Releases](https://github.com/umbrella22/EmbedScope/releases/latest). Add the CLI directory to PATH. Cargo installation is an alternative when Rust is already installed.
 
 Use default `escope-lvgl` with an application `TreeSource` to expose the application's
-rs_lvgl 0.8 objects. When using `escope-lvgl 0.6/native`, inspect the resolved
-Rust dependencies and match the application's `rs_lvgl_sys` 0.8 provider, source
-and configuration. Matching version text does not unify path and
+rs_lvgl 0.13 objects. Keep the SDK native adapter disabled with 0.13.
+`escope-lvgl 0.6/native` selects the older `rs_lvgl_sys` 0.8 provider. Matching version text does not unify path and
 registry sources. Release diagnostic resources before UI-thread teardown.
 
 Own the default-disabled `embedscope` feature in the application, gating optional dependencies, initialization, transport and buffers. `rs_lvgl_ui/diagnostics` supplies events only. `--release --features embedscope` retains diagnostics; production omits the application feature and verifies normal/build dependency graphs, final artifacts and installed device interfaces. Closing a Session is resource cleanup, not compile-time removal. See the [debugging guide](https://umbrella22.github.io/rs_lvgl_website/en/guide/embedscope.html).

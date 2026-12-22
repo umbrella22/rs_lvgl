@@ -182,7 +182,7 @@ os.execv({compiler!r}, [{compiler!r}, *sys.argv[1:]])
                         log_sha256=digest(interrupt_log)))
     run("interrupted-build-recovery", cargo + ["--", "183", "9", "21"])
 
-    # The wrapper build dependency and normal dependency both receive the
+    # The linked provider receives the
     # custom header; generated wrappers must use the linked dependency metadata.
     typed = out / "typed-consumer"
     (typed / "src").mkdir(parents=True, exist_ok=True)
@@ -215,6 +215,7 @@ unsafe extern "C" fn destroy(font:*mut rs_lvgl_sys::lv_font_t) {
     unsafe {rs_lvgl_sys::lv_free(font.cast())};
 }
 fn main() {
+    rs_lvgl::init();
     let supported=std::env::args().nth(1).unwrap()=="1";
     let images=std::env::args().nth(2).map(|s|s=="1").unwrap_or(supported);
     assert_eq!(resource_support().supported(),supported);

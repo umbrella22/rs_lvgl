@@ -6,7 +6,8 @@ use super::{
     STYLE_DISABLED, STYLE_FG, STYLE_FLOATING, STYLE_FONT, STYLE_GAP, STYLE_GROW, STYLE_HEIGHT,
     STYLE_HIDDEN, STYLE_JUSTIFY_CONTENT, STYLE_MAX_HEIGHT, STYLE_MAX_WIDTH, STYLE_MIN_HEIGHT,
     STYLE_MIN_WIDTH, STYLE_OFFSET, STYLE_OPACITY, STYLE_PAD_BOTTOM, STYLE_PAD_LEFT,
-    STYLE_PAD_RIGHT, STYLE_PAD_TOP, STYLE_RADIUS, STYLE_TEXT_ALIGN, STYLE_WIDTH,
+    STYLE_PAD_RIGHT, STYLE_PAD_TOP, STYLE_RADIUS, STYLE_SHADOW_WIDTH, STYLE_TEXT_ALIGN,
+    STYLE_WIDTH,
 };
 
 impl Style {
@@ -48,6 +49,9 @@ impl Style {
         }
         if other.is_set(STYLE_RADIUS) {
             self.radius = other.radius;
+        }
+        if other.is_set(STYLE_SHADOW_WIDTH) {
+            self.shadow_width = other.shadow_width;
         }
         if other.is_set(STYLE_PAD_LEFT) {
             self.pad_left = other.pad_left;
@@ -131,7 +135,12 @@ impl Style {
         if other.transition.is_some() {
             self.transition = other.transition;
         }
-        self.extended.merge(other.extended);
+        if let Some(patch) = other.extended {
+            match &mut self.extended {
+                None => self.extended = Some(patch),
+                Some(current) => alloc::rc::Rc::make_mut(current).merge(&patch),
+            }
+        }
         self.set |= other.set;
         self
     }

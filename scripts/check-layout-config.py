@@ -25,7 +25,7 @@ def main():
     manifest = fixture / "Cargo.toml"
     manifest.write_text('[package]\nname="layout-config-consumer"\nversion="0.0.0"\nedition="2021"\n'
                         '[workspace]\n[dependencies]\n'
-                        f'rs_lvgl={{path={json.dumps(str(ROOT / "rs_lvgl"))},default-features=false,features=["alloc","unsafe_no_autoinit"]}}\n'
+                        f'rs_lvgl={{path={json.dumps(str(ROOT / "rs_lvgl"))},default-features=false,features=["alloc"]}}\n'
                         f'rs_lvgl_sys={{path={json.dumps(str(ROOT / "rs_lvgl_sys"))}}}\n')
     header = out / "lv_conf.h"
     env = os.environ.copy()
@@ -59,7 +59,7 @@ def main():
                    cwd=ROOT, env=env, check=True, capture_output=True)
     if args.locked:
         flags.append("--locked")
-    base = 'use rs_lvgl::style::{Style, Layout};\nfn main() { let _ = core::mem::size_of::<Layout>(); let mut style = Style::default(); style.set_width(12);'
+    base = 'use rs_lvgl::style::{Style, Layout};\nfn main() { rs_lvgl::init(); let _ = core::mem::size_of::<Layout>(); let mut style = Style::default(); style.set_width(12);'
     flex = 'use rs_lvgl::style::{FlexAlign, FlexFlow}; style.set_layout(Layout::flex()); style.set_flex_flow(FlexFlow::ROW); style.set_flex_grow(1); style.set_flex_main_place(FlexAlign::CENTER);'
     grid = 'use rs_lvgl::style::{GridAlign, CoordDesc}; style.set_layout(Layout::grid()); style.set_grid_column_align(GridAlign::CENTER); let _ = core::mem::size_of::<CoordDesc<2>>();'
 

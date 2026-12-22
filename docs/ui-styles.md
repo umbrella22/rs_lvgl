@@ -1,8 +1,7 @@
 # View styling and application actions
 
 This checkout uses flat style modifiers, reusable patches and component-specific
-action types. Version 0.6.0 changes naming, transform units and layout/part APIs
-relative to 0.5.0; see the [migration guide](ui-api-migration.md).
+action types. See the [migration guide](ui-api-migration.md) for changes since 0.9.0.
 
 ## Local properties and reusable patches
 
@@ -47,6 +46,21 @@ purpose: it explicitly sets transparent background, zero border/radius/padding/g
 content sizing and top-left placement. Text inheritance, extended styles,
 offsets, floating and flex placement remain unset; it is not a complete reset. Applying it to a
 button can deliberately remove that button's native surface.
+
+Labels with exactly the plain base style and no part or state patches share
+one immutable LVGL style. Customizing the base or adding a selector switches
+the same label to local properties. Returning to the plain base restores the
+shared style. Text color, font and alignment still inherit from the parent.
+Native code inspecting a label should use effective getters such as
+`lv_obj_get_style_pad_left`. A local-property lookup only sees overrides.
+
+On update, independent local selectors compare both field presence and
+value. Removing a field restores the underlying style, while an explicit
+zero remains an override. Changing only a color leaves unrelated size and
+padding properties alone. Switching shared label styles, replacing transitions,
+repeating a selector or overriding the main default through a part patch
+requires a full reapplication. Arcs and textareas also use that path because
+their widget properties can affect other selectors or dimensions.
 
 ## Units, explicit fields and precedence
 
@@ -168,11 +182,13 @@ use a `_value` suffix:
 
 ## Memory and validation boundaries
 
-Flat calls update the `Style` already stored inside `Node`; they add no node
-fields, per-property heap objects or native calls during description
-construction. Reusable patches are plain `Copy` values. Part/state lists,
-children, owned text and runtime bookkeeping can still allocate. LVGL allocates
-its own native property storage when the description is mounted/applied.
+Common properties, including the shadow width used by `Style::accent`,
+update the inline `Style` without allocating. Reusable patches
+implement `Clone`. Clone before reuse. The first extended setter allocates one
+shared block. Further edits to a unique block update it in place. Editing a
+shared block creates a private copy. Part/state lists, handlers, children,
+owned text and runtime bookkeeping can also allocate. LVGL maintains its own
+native property storage when a description is mounted or applied.
 An unchanged mounted style continues to skip native reapplication.
 
 The host cost fixture records descriptor sizes, cumulative Rust allocation

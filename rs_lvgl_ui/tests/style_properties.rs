@@ -9,10 +9,10 @@ impl App for Styled {
     type Action = ();
     fn update(&mut self, _: ()) {}
     fn view(&self, _: &Theme) -> View<()> {
-        let mut node = container().style(self.style).child(label("Inherited"));
-        if let Some(style) = self.state {
+        let mut node = container().style(self.style.clone()).child(label("Inherited"));
+        if let Some(style) = self.state.clone() {
             node = node
-                .state_style(State::PRESSED, style)
+                .state_style(State::PRESSED, style.clone())
                 .native_part_style(NativePart::Scrollbar, style);
         }
         node

@@ -130,7 +130,7 @@ impl<M: Clone + 'static> Ui<M> {
     }
 
     /// Enqueue with an explicit policy and return any rejected/evicted value.
-    /// The legacy `post` method always retains its drop-oldest behavior.
+    /// Use `post` for the drop-oldest policy when no outcome is needed.
     pub fn post_with(
         &mut self,
         message: M,

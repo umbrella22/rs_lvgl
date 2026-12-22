@@ -144,7 +144,7 @@ fn action_button(text: &str, action: CapabilityGalleryAction) -> View<Capability
             ],
             140,
         ))
-        .state_style(State::FOCUSED, focus)
+        .state_style(State::FOCUSED, focus.clone())
         .state_style(State::FOCUS_KEY, focus)
         .state_style(State::PRESSED, style().opacity(150))
         .on_click(action)

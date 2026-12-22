@@ -155,6 +155,7 @@ impl CalendarDate {
         i32::from(self.year) * 10_000 + i32::from(self.month) * 100 + i32::from(self.day)
     }
 
+    #[cfg(feature = "widget-calendar")]
     pub(crate) fn is_valid(self) -> bool {
         (1..=12).contains(&self.month) && (1..=31).contains(&self.day)
     }

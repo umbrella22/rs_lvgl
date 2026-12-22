@@ -212,7 +212,7 @@ class Release:
 '''
             ui = (ROOT / ".agents/skills/rs-lvgl-ui/references/counter.rs").read_text()
             scenarios = {
-                "raw": (f'rs_lvgl_sys = {{ version = "={self.version}", features = ["minimal-config"] }}\n', raw),
+                "raw": (f'rs_lvgl_sys = {{ version = "={self.version}", default-features = false }}\n', raw),
                 "ui": (f'rs_lvgl = {{ version = "={self.version}", default-features = false, features = ["alloc"] }}\n'
                        f'rs_lvgl_ui = "={self.version}"\n', ui),
             }

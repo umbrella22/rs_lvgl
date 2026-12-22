@@ -1,11 +1,10 @@
 [package]
 name = "rs_lvgl_sys"
 description = "Raw bindings to the LVGL C library (LVGL 9.6.x)."
-version = "0.9.0"
+version = "0.13.0"
 authors = ["Rafael Caricio <crates.lvgl-sys@caric.io>", "Nia Espera <a5b6@riseup.net>"]
 edition = "2021"
 license = "MIT"
-homepage = "https://github.com/umbrella22/rs_lvgl"
 repository = "https://github.com/umbrella22/rs_lvgl"
 readme = "README.md"
 categories = ["external-ffi-bindings", "embedded", "gui", "no-std"]
@@ -28,17 +27,20 @@ cty = "0.2.2"
 
 [build-dependencies]
 cc = "1.2"
-bindgen = "0.73"
+# Use bindgen's default rustfmt output. Its optional prettyplease formatter
+# can resolve a different syn major when updating a downstream lockfile.
+bindgen = { version = "0.73", default-features = false, features = ["runtime", "logging"] }
 
 # Integration tests compile the real build script to exercise its config patch.
 [dev-dependencies]
 cc = "1.2"
-bindgen = "0.73"
+bindgen = { version = "0.73", default-features = false, features = ["runtime", "logging"] }
 
 [features]
-# Compatibility no-op: the vendored configuration is the default. Applications
-# can select a header through LVGL_CONFIG_PATH without changing this feature.
-use-vendored-config = []
+default = ["widgets-vendored", "fonts-vendored"]
+# Positive presets for the bundled header. A custom header owns its defaults.
+widgets-vendored = []
+fonts-vendored = []
 # Desktop simulator: compile + link LVGL's native SDL2 backend
 # (src/drivers/sdl, LV_USE_SDL=1). Requires SDL2 on the host; default
 # builds (e.g. ESP cross-compiles) are unaffected.
@@ -46,24 +48,9 @@ sdl = []
 # Compile the vendored official widgets demo (vendor/lvgl-9.6/demos/widgets)
 # and expose lv_demo_widgets(). Needs the fonts/widgets the demo uses
 # enabled in the vendored lv_conf.h.
-lv-demo-widgets = []
-# Legacy lv_drivers (SDL/Linux) backends -- not used on ESP-IDF v6 path
-# (esp_lvgl_port supplies flush). Kept as a no-op feature for Cargo.toml
-# back-compat with existing dependents.
-drivers = []
-# LVGL 9 owns the tick internally via lv_tick_inc + esp_lvgl_port; these
-# features are retained as no-ops.
-rust_timer = []
-custom_timer = []
+lv-demo-widgets = ["widgets-vendored", "fonts-vendored"]
 
-# Widget and font selection. Without `minimal-config` the vendored
-# lv_conf.h is used as is and the `widget-*`/`font-*` features only add to it.
-# With `minimal-config` every optional widget and every Montserrat size except
-# the default 14 is off unless its feature is enabled; label and button always
-# stay on. Widgets that another one requires (slider -> bar, keyboard ->
-# buttonmatrix + textarea, ...) are enabled automatically. Dependents read
-# the result from DEP_LVGL_WIDGETS / DEP_LVGL_FONTS.
-minimal-config = []
+# Explicit capabilities extend the core (button, label, Montserrat 14).
 widget-animimage = []
 widget-arc = []
 widget-arclabel = []

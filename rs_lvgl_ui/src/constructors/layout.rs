@@ -1,7 +1,8 @@
 //! Constructors for layout views.
 
-use crate::node::{GridTrack, Node, Size, Tile, WidgetKind};
+use crate::node::{GridTrack, Node, Size, WidgetKind};
 use crate::View;
+#[cfg(feature = "widget-tabview")]
 use alloc::string::String;
 
 /// A dimension in pixels. Invalid negative dimensions fail view validation.
@@ -88,7 +89,7 @@ pub fn tabview<M>(tabs: impl IntoIterator<Item = impl Into<String>>, active: u32
 /// A tileview. Add exactly one child per tile; each child becomes the
 /// root of that tile. `active` indexes `tiles` and is controlled.
 #[cfg(feature = "widget-tileview")]
-pub fn tileview<M>(tiles: impl IntoIterator<Item = Tile>, active: u32) -> View<M> {
+pub fn tileview<M>(tiles: impl IntoIterator<Item = crate::Tile>, active: u32) -> View<M> {
     Node::new(WidgetKind::Tileview {
         tiles: tiles.into_iter().collect(),
         active,

@@ -207,6 +207,9 @@ impl<const N: usize> DisplayDriver<N> {
         ver_res: u32,
         color_format: Option<rs_lvgl_sys::lv_color_format_t>,
     ) -> Result<Self> {
+        if !crate::is_initialized() {
+            return Err(DisplayError::NotAvailable);
+        }
         let width = i32::try_from(hor_res).map_err(|_| DisplayError::FailedToRegister)?;
         let height = i32::try_from(ver_res).map_err(|_| DisplayError::FailedToRegister)?;
         let size = N
@@ -509,7 +512,6 @@ mod tests {
         assert_eq!(Rc::strong_count(&calls), 1);
     }
 
-    #[cfg(not(feature = "custom_allocator"))]
     #[test]
     fn deinit_releases_callback_after_all_display_handles_are_dropped() {
         use std::rc::Rc;

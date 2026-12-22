@@ -1,7 +1,7 @@
 //! Mount native objects and clean up incomplete subtrees.
 
 use super::interaction::{apply_checked, apply_flags, sync_handlers};
-use super::styles::apply_resource_font;
+use super::styles::{apply_main_style, apply_resource_font};
 use super::{delete_subtree, Counters, MountedCustom, MountedNode};
 use crate::events::EventQueue;
 use crate::node::Node;
@@ -56,6 +56,8 @@ pub(super) fn create_inner<M: Clone + 'static>(
         part_styles,
         keyboard_id,
         grid_cell,
+        #[cfg(feature = "components")]
+        text_rows,
         children,
         handlers,
         clickable,
@@ -132,7 +134,7 @@ pub(super) fn create_inner<M: Clone + 'static>(
         retained = widgets::Retained::LoadedImage(image);
     }
     if tag != KindTag::Custom {
-        widgets::apply_style(obj, &style, tag);
+        apply_main_style(obj, tag, &style, &part_styles);
         for (selector, native_part_style) in &part_styles {
             widgets::apply_style_for_selector(obj, native_part_style, tag, *selector);
         }
@@ -140,6 +142,9 @@ pub(super) fn create_inner<M: Clone + 'static>(
     if font_resource.is_some() {
         apply_resource_font(obj, &style, font_resource.as_ref());
     }
+    // Initial style installation clears local positions.
+    #[cfg(feature = "components")]
+    interaction.placement.position_row(obj);
     widgets::apply_flex_flow(obj, tag, flex_flow);
     let transitions = if tag != KindTag::Custom {
         crate::animation::install_transitions(obj, &style, &part_styles)
@@ -150,13 +155,16 @@ pub(super) fn create_inner<M: Clone + 'static>(
         abort_create(custom, obj);
         return Err(error);
     }
-    let (grid_columns, grid_rows) = match &props {
+    let grid = match &props {
         Props::Grid { columns, rows } => {
             let (columns, rows) = widgets::grid_descriptors(columns, rows);
             widgets::set_grid_descriptors(obj, &columns, &rows);
-            (Some(columns), Some(rows))
+            Some(alloc::boxed::Box::new(super::GridDescriptors {
+                _columns: columns,
+                _rows: rows,
+            }))
         }
-        _ => (None, None),
+        _ => None,
     };
     if let Some(cell) = grid_cell {
         widgets::apply_grid_cell(obj, cell);
@@ -184,6 +192,9 @@ pub(super) fn create_inner<M: Clone + 'static>(
     };
 
     counters.created += 1;
+    let child_count = children.len();
+    #[cfg(feature = "components")]
+    let child_count = child_count + text_rows.as_ref().map_or(0, |r| r.0.len());
     let mut mounted = MountedNode {
         obj,
         key,
@@ -201,14 +212,13 @@ pub(super) fn create_inner<M: Clone + 'static>(
         clickable,
         scrollable,
         interaction,
-        grid_columns,
+        grid,
         #[cfg(feature = "input-keypad")]
         focusable,
         #[cfg(feature = "input-keypad")]
         modal,
         #[cfg(feature = "input-gridnav")]
         grid_navigation,
-        grid_rows,
         #[cfg(feature = "input-keypad")]
         focus_id: counters.created,
         #[cfg(feature = "input-gridnav")]
@@ -217,13 +227,22 @@ pub(super) fn create_inner<M: Clone + 'static>(
         grid_child_focusable: None,
         retained,
         pages,
-        custom,
-        children: Vec::new(),
+        custom: custom.map(alloc::boxed::Box::new),
+        children: Vec::with_capacity(child_count),
         count: 1,
         customs: usize::from(lifecycle),
     };
 
     let children_parent = parts.children_parent(obj);
+    #[cfg(feature = "components")]
+    let children = {
+        let mut explicit = children.into_iter();
+        let marker = explicit.next();
+        marker
+            .into_iter()
+            .chain(text_rows.into_iter().flat_map(|rows| rows.labels()))
+            .chain(explicit)
+    };
     for (index, child) in children.into_iter().enumerate() {
         let parent = mounted
             .pages

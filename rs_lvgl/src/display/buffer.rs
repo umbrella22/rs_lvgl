@@ -76,6 +76,7 @@ impl PixelBuffer {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DisplayConfigError {
+    Uninitialized,
     InvalidDimensions,
     InvalidStride,
     InvalidInvalidationAlignment,

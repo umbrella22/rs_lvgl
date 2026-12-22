@@ -3,9 +3,11 @@
 use super::super::{Props, Retained};
 #[cfg(feature = "widget-textarea")]
 use super::common::textarea_text_is;
+#[cfg(feature = "widget-textarea")]
 use super::suppress;
 use crate::events::HandlerSlot;
 use crate::UiError;
+#[cfg(feature = "widget-span")]
 use alloc::vec::Vec;
 use core::ptr::NonNull;
 use cstr_core::CString;
@@ -18,6 +20,8 @@ pub(super) fn apply<M: Clone + 'static>(
     slot: Option<&HandlerSlot<M>>,
     retained: &mut Retained,
 ) -> Result<(), UiError> {
+    #[cfg(not(feature = "widget-textarea"))]
+    let _ = (slot, retained);
     match (new, old) {
         #[cfg(feature = "widget-textarea")]
         (

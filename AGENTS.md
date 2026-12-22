@@ -38,12 +38,12 @@ The checked-in build path is:
 ```text
 vendored C + shims + effective header/defines
   -> rs_lvgl_sys/build.rs -> native library + OUT_DIR/bindings.rs
-  -> rs_lvgl/build.rs consumes rs_lvgl_sys::_bindgen_raw_src()
+  -> rs_lvgl/build.rs reads DEP_LVGL_BINDINGS from the linked target provider
   -> rs_lvgl_codegen -> OUT_DIR/generated.rs
   -> handwritten lvgl API -> examples / downstream applications
 ```
 
-This describes the current path, not proof that every host/target or external-provider configuration is correct. `rs_lvgl_sys` is both a normal and a build dependency of `rs_lvgl`; changes to feature/config propagation must investigate that split explicitly.
+This describes the current path, not proof that every host/target or external-provider configuration is correct. The target dependency supplies binding metadata. Keep host code generation independent of a second native provider and verify target feature propagation with real consumers.
 
 Edit generators or source inputs, never generated `bindings.rs` / `generated.rs` under build outputs. Keep generated configuration and temporary artifacts isolated to the appropriate build output directory. Do not scan arbitrary `target/` directories or reuse a host artifact as a target configuration fallback.
 
@@ -112,7 +112,7 @@ LVGL tests share native state: retain the serial test setting. `.cargo/config.to
 | Non-test library with no defaults | `cargo check -p rs_lvgl --no-default-features --lib` | Checks the library outside `cfg(test)`; not hardware acceptance |
 | No-default behavior | `cargo test -p rs_lvgl --no-default-features -- --test-threads=1` | Characterize the existing contract before changing it |
 | LVGL allocator and timer | `cargo test -p rs_lvgl --no-default-features --features lvgl_alloc,rust_timer -- --test-threads=1` | Additional feature-specific regression gate |
-| Combined demo/SDL/timer path | `cargo test -p rs_lvgl --features alloc,sdl,demo-widgets,rust_timer,custom_timer -- --test-threads=1` | Additional explicit combination; not an exhaustive matrix |
+| Combined demo/SDL/timer path | `cargo test -p rs_lvgl --features alloc,sdl,demo-widgets,rust_timer -- --test-threads=1` | Additional explicit combination; not an exhaustive matrix |
 | Real native SDL smoke | `cargo run -p rs_lvgl_ui --example sdl_demo --features simulator` | Requires a visible, interactive window; a compile check is insufficient |
 | Package input diagnosis | `cargo package -p rs_lvgl_sys --list --allow-dirty --offline --locked` | File list only; does not build an unpacked consumer or authorize publishing |
 | Whitespace and scope | `git diff --check`; `git diff --name-only HEAD`; `git ls-files --others --exclude-standard` | Also inspect untracked content: `git diff` does not include new files |

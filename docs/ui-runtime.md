@@ -1,9 +1,9 @@
 # UI messages, loaded resources and diagnostics
 
-The 0.7.0 runtime provides explicit congestion outcomes, optional diagnostics,
+The runtime provides explicit congestion outcomes, optional diagnostics,
 loaded resource retention and render feedback. The library requires `alloc`
 and one UI thread. External `NativeObject` implementations must satisfy the
-safety requirements below. Version 0.7.0 also implements
+safety requirements below. See also
 [range/text controls, charts and custom properties](ui-capability-depth.md).
 
 Views use flat style modifiers, explicit dimension helpers and component-specific
@@ -155,7 +155,7 @@ The adapter provides no file loader or untrusted-font parser.
 supports normal child inheritance. Removing the resource restores the supplied
 static style or inherited font. Custom nodes reject this modifier because their
 style lifecycle belongs to their custom implementation. Other parts and states
-continue to use static styles. `Font`, `Style` and `Theme` remain Copy.
+continue to use static styles. `Font` and `Theme` implement `Copy`. Reuse a stylesheet patch with `Style::clone`.
 
 The last font clone invokes the native destructor exactly once, then drops
 backing data. **Release every loaded font clone before native `deinit`.** A clone

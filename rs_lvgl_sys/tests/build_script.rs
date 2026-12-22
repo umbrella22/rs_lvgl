@@ -31,14 +31,14 @@ mod build_script {
         assert_eq!(values.get("LV_DPI_DEF"), Some(173));
         assert!(validate_application_config(
             &values,
-            &selection(true, &["slider"], &[20]),
+            &selection(false, &["slider"], &[20]),
             false,
             false
         )
         .is_ok());
         assert!(validate_application_config(
             &values,
-            &selection(false, &["chart"], &[]),
+            &selection(true, &["chart"], &[]),
             false,
             false
         )
@@ -202,9 +202,10 @@ const _: () = assert!(LV_WIDE == 4294967296 && LV_MAX64 == u64::MAX && LV_USE_EX
         .unwrap()
     }
 
-    fn selection(minimal: bool, widgets: &[&'static str], fonts: &[u32]) -> ConfigSelection {
+    fn selection(presets: bool, widgets: &[&'static str], fonts: &[u32]) -> ConfigSelection {
         ConfigSelection {
-            minimal,
+            vendored_widgets: presets,
+            vendored_fonts: presets,
             widgets: widgets.iter().copied().collect(),
             fonts: fonts.iter().copied().collect(),
             ..Default::default()
@@ -212,19 +213,19 @@ const _: () = assert!(LV_WIDE == 4294967296 && LV_MAX64 == u64::MAX && LV_USE_EX
     }
 
     #[test]
-    fn selection_without_features_keeps_the_vendored_conf() {
+    fn presets_keep_the_vendored_conf() {
         let base = vendored_conf();
         assert_eq!(
-            patch_lv_conf_for_selection(&base, &selection(false, &[], &[])),
+            patch_lv_conf_for_selection(&base, &selection(true, &[], &[])),
             base
         );
     }
 
     #[test]
-    fn minimal_selection_keeps_only_requested_widgets_and_dependencies() {
+    fn core_selection_keeps_only_requested_widgets_and_dependencies() {
         let conf = patch_lv_conf_for_selection(
             &vendored_conf(),
-            &selection(true, &["slider", "keyboard"], &[28]),
+            &selection(false, &["slider", "keyboard"], &[28]),
         );
         assert_eq!(
             enabled_widgets(&conf),
@@ -239,7 +240,7 @@ const _: () = assert!(LV_WIDE == 4294967296 && LV_MAX64 == u64::MAX && LV_USE_EX
     #[test]
     fn calendar_header_dropdown_follows_dropdown() {
         let without =
-            patch_lv_conf_for_selection(&vendored_conf(), &selection(true, &["calendar"], &[]));
+            patch_lv_conf_for_selection(&vendored_conf(), &selection(false, &["calendar"], &[]));
         assert_eq!(
             conf_value(&without, "LV_USE_CALENDAR_HEADER_DROPDOWN"),
             Some(false)
@@ -247,7 +248,7 @@ const _: () = assert!(LV_WIDE == 4294967296 && LV_MAX64 == u64::MAX && LV_USE_EX
         assert_eq!(enabled_widgets(&without), ["buttonmatrix", "calendar"]);
         let with = patch_lv_conf_for_selection(
             &vendored_conf(),
-            &selection(true, &["calendar", "dropdown"], &[]),
+            &selection(false, &["calendar", "dropdown"], &[]),
         );
         assert_eq!(
             conf_value(&with, "LV_USE_CALENDAR_HEADER_DROPDOWN"),
@@ -257,7 +258,7 @@ const _: () = assert!(LV_WIDE == 4294967296 && LV_MAX64 == u64::MAX && LV_USE_EX
 
     #[test]
     fn features_add_to_the_vendored_conf() {
-        let conf = patch_lv_conf_for_selection(&vendored_conf(), &selection(false, &[], &[20]));
+        let conf = patch_lv_conf_for_selection(&vendored_conf(), &selection(true, &[], &[20]));
         assert_eq!(enabled_fonts(&conf), [12, 14, 16, 20, 28, 48]);
         assert_eq!(enabled_widgets(&conf), enabled_widgets(&vendored_conf()));
     }
@@ -265,12 +266,11 @@ const _: () = assert!(LV_WIDE == 4294967296 && LV_MAX64 == u64::MAX && LV_USE_EX
     #[test]
     fn selection_reads_cargo_features() {
         let set = [
-            "CARGO_FEATURE_MINIMAL_CONFIG",
             "CARGO_FEATURE_WIDGET_CHART",
             "CARGO_FEATURE_FONT_MONTSERRAT_48",
         ];
         let selection = ConfigSelection::from_env(|name| set.contains(&name));
-        assert!(selection.minimal);
+        assert!(!selection.vendored_widgets && !selection.vendored_fonts);
         assert_eq!(
             selection.widgets.iter().copied().collect::<Vec<_>>(),
             ["chart"]
@@ -291,17 +291,12 @@ const _: () = assert!(LV_WIDE == 4294967296 && LV_MAX64 == u64::MAX && LV_USE_EX
             ),
         ] {
             let conf =
-                patch_lv_conf_for_selection(&vendored_conf(), &selection(true, &[name], &[]));
+                patch_lv_conf_for_selection(&vendored_conf(), &selection(false, &[name], &[]));
             assert_eq!(enabled_widgets(&conf), required, "{name}");
             assert_eq!(conf_value(&conf, "LV_USE_THORVG"), Some(name == "lottie"));
         }
         let selected = ConfigSelection::from_env(|name| {
-            [
-                "CARGO_FEATURE_MINIMAL_CONFIG",
-                "CARGO_FEATURE_FONT_CJK_16",
-                "CARGO_FEATURE_GRIDNAV",
-            ]
-            .contains(&name)
+            ["CARGO_FEATURE_FONT_CJK_16", "CARGO_FEATURE_GRIDNAV"].contains(&name)
         });
         let conf = patch_lv_conf_for_selection(&vendored_conf(), &selected);
         assert_eq!(

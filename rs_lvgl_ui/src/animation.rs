@@ -70,7 +70,7 @@ style_properties! {
 }
 
 /// Animate selected style properties when native widget state changes.
-/// The property list is static so `Style` remains Copy. Mounting translates it
+/// The property list has static storage. Mounting translates it
 /// into stable, zero-terminated native storage. Duration and delay use milliseconds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct StyleTransition {

@@ -20,7 +20,7 @@ pub unsafe trait NativeObject {
 
 pub struct Obj<'a> {
     raw: NonNull<rs_lvgl_sys::lv_obj_t>,
-    dependents: PhantomData<&'a isize>,
+    dependents: PhantomData<&'a rs_lvgl_sys::lv_obj_t>,
 }
 
 impl Debug for Obj<'_> {
@@ -32,26 +32,28 @@ impl Debug for Obj<'_> {
 }
 
 impl<'a> Obj<'a> {
-    pub fn create(parent: &'a mut impl NativeObject) -> LvResult<Self> {
-        unsafe {
-            let ptr = rs_lvgl_sys::lv_obj_create(parent.raw().as_mut());
-            if let Some(nn_ptr) = ptr::NonNull::new(ptr) {
-                Ok(Self {
-                    raw: nn_ptr,
-                    dependents: PhantomData::<&'a _>,
-                })
-            } else {
-                Err(LvError::InvalidReference)
-            }
-        }
+    pub fn create(parent: &'a impl NativeObject) -> LvResult<Self> {
+        Self::create_child(parent.raw())
     }
 
-    pub fn new() -> crate::LvResult<Self> {
-        let mut parent = crate::display::get_scr_act()?;
-        Self::create(unsafe { &mut *(&mut parent as *mut _) })
+    pub fn new() -> LvResult<Self> {
+        Self::create_child(crate::display::get_scr_act()?.raw())
+    }
+
+    fn create_child(parent: NonNull<rs_lvgl_sys::lv_obj_t>) -> LvResult<Self> {
+        // SAFETY: both callers supply a live parent. LVGL owns the new child,
+        // and never retains the Rust handle used to obtain this pointer.
+        let raw = unsafe { rs_lvgl_sys::lv_obj_create(parent.as_ptr()) };
+        Ok(Self {
+            raw: NonNull::new(raw).ok_or(LvError::LvOOMemory)?,
+            dependents: PhantomData,
+        })
     }
 
     pub fn blank() -> LvResult<Self> {
+        if !crate::is_initialized() {
+            return Err(LvError::Uninitialized);
+        }
         match NonNull::new(unsafe { rs_lvgl_sys::lv_obj_create(ptr::null_mut()) }) {
             Some(raw) => Ok(Self {
                 raw,
@@ -76,7 +78,7 @@ pub trait Widget<'a>: NativeObject + Sized + 'a {
 
     /// Borrow a native object without taking deletion responsibility.
     ///
-    /// The lifetime parameter also tracks retained style borrows; it does not
+    /// The lifetime parameter tracks explicit parent borrows. It does not
     /// independently prove that the native object remains alive.
     ///
     /// # Safety
@@ -89,20 +91,25 @@ pub trait Widget<'a>: NativeObject + Sized + 'a {
     /// rule. This creates a non-owning handle and never extends native lifetime.
     unsafe fn from_raw(raw_pointer: ptr::NonNull<rs_lvgl_sys::lv_obj_t>) -> Option<Self>;
 
-    fn add_style(&mut self, part: Self::Part, style: &'a mut Style) {
+    /// LVGL keeps the style pointer even after the Rust handle is dropped.
+    ///
+    /// ```compile_fail,E0597
+    /// use rs_lvgl::{Obj, Part, Widget, style::Style};
+    /// fn attach(obj: &mut Obj<'_>) {
+    ///     let style = Style::default();
+    ///     obj.add_style(Part::Main, &style);
+    /// }
+    /// ```
+    fn add_style(&mut self, part: Self::Part, style: &'static Style) {
         unsafe {
-            rs_lvgl_sys::lv_obj_add_style(
-                self.raw().as_mut(),
-                style.raw.as_mut() as *mut _,
-                part.into(),
-            );
+            rs_lvgl_sys::lv_obj_add_style(self.raw().as_ptr(), &*style.raw, part.into());
         };
     }
 
     fn set_pos(&mut self, x: i32, y: i32) {
         unsafe {
             rs_lvgl_sys::lv_obj_set_pos(
-                self.raw().as_mut(),
+                self.raw().as_ptr(),
                 x as rs_lvgl_sys::lv_coord_t,
                 y as rs_lvgl_sys::lv_coord_t,
             );
@@ -112,7 +119,7 @@ pub trait Widget<'a>: NativeObject + Sized + 'a {
     fn set_size(&mut self, w: i32, h: i32) {
         unsafe {
             rs_lvgl_sys::lv_obj_set_size(
-                self.raw().as_mut(),
+                self.raw().as_ptr(),
                 w as rs_lvgl_sys::lv_coord_t,
                 h as rs_lvgl_sys::lv_coord_t,
             );
@@ -121,20 +128,20 @@ pub trait Widget<'a>: NativeObject + Sized + 'a {
 
     fn set_width(&mut self, w: u32) {
         unsafe {
-            rs_lvgl_sys::lv_obj_set_width(self.raw().as_mut(), w as rs_lvgl_sys::lv_coord_t);
+            rs_lvgl_sys::lv_obj_set_width(self.raw().as_ptr(), w as rs_lvgl_sys::lv_coord_t);
         }
     }
 
     fn set_height(&mut self, h: u32) {
         unsafe {
-            rs_lvgl_sys::lv_obj_set_height(self.raw().as_mut(), h as rs_lvgl_sys::lv_coord_t);
+            rs_lvgl_sys::lv_obj_set_height(self.raw().as_ptr(), h as rs_lvgl_sys::lv_coord_t);
         }
     }
 
     fn set_align(&mut self, align: Align, x_mod: i32, y_mod: i32) {
         unsafe {
             rs_lvgl_sys::lv_obj_align(
-                self.raw().as_mut(),
+                self.raw().as_ptr(),
                 align.into(),
                 x_mod as rs_lvgl_sys::lv_coord_t,
                 y_mod as rs_lvgl_sys::lv_coord_t,
@@ -175,31 +182,14 @@ macro_rules! define_object {
         }
 
         impl<'a> $item<'a> {
+            /// Register an independent direct event listener until native deletion.
+            /// Nested calls to the same listener are skipped. The handler and its
+            /// destructor must not unwind or tear down the running UI.
             pub fn on_event<F>(&mut self, f: F) -> $crate::LvResult<()>
             where
-                F: FnMut(Self, $crate::support::Event<<Self as $crate::Widget<'a>>::SpecialEvent>),
+                F: FnMut($crate::support::Event<$event_type>) + 'static,
             {
-                use $crate::NativeObject;
-                unsafe {
-                    let obj = self.raw().as_mut();
-                    let user_data = $crate::Box::into_raw($crate::Box::new(f)) as *mut _;
-                    rs_lvgl_sys::lv_obj_set_user_data(obj, user_data);
-
-                    rs_lvgl_sys::lv_obj_add_event_cb(
-                        obj,
-                        Some($crate::support::event_callback::<'a, Self, F>),
-                        rs_lvgl_sys::lv_event_code_t_LV_EVENT_ALL,
-                        user_data,
-                    );
-
-                    rs_lvgl_sys::lv_obj_add_event_cb(
-                        obj,
-                        Some($crate::support::drop_event_callback::<F>),
-                        rs_lvgl_sys::lv_event_code_t_LV_EVENT_DELETE,
-                        user_data,
-                    );
-                }
-                Ok(())
+                $crate::support::listen(self, f)
             }
         }
 

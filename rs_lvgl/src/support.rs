@@ -1,10 +1,10 @@
 use crate::display::DisplayError;
-use crate::Widget;
+use crate::{sys, NativeObject};
+use core::cell::{Cell, RefCell};
 use core::convert::{TryFrom, TryInto};
 #[cfg(feature = "nightly")]
 use core::error::Error;
 use core::fmt;
-use core::ptr::NonNull;
 #[cfg(feature = "embedded_graphics")]
 use embedded_graphics::pixelcolor::{Rgb565, Rgb888};
 
@@ -13,9 +13,10 @@ pub type LvResult<T> = Result<T, LvError>;
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Debug)]
 pub enum LvError {
     InvalidReference,
+    InvalidDuration,
+    InvalidEvent,
     Uninitialized,
     LvOOMemory,
-    AlreadyInUse,
 }
 
 impl fmt::Display for LvError {
@@ -24,10 +25,11 @@ impl fmt::Display for LvError {
             f,
             "{}",
             match self {
+                LvError::InvalidEvent => "Unsupported parameterless event",
+                LvError::InvalidDuration => "Duration must fit whole u32 milliseconds",
                 LvError::InvalidReference => "Accessed invalid reference or ptr",
                 LvError::Uninitialized => "LVGL uninitialized",
                 LvError::LvOOMemory => "LVGL out of memory",
-                LvError::AlreadyInUse => "Resource already in use",
             }
         )
     }
@@ -51,10 +53,11 @@ impl From<LvError> for DisplayError {
     fn from(err: LvError) -> Self {
         use DisplayError::*;
         match err {
-            LvError::InvalidReference => FailedToRegister,
+            LvError::InvalidReference | LvError::InvalidDuration | LvError::InvalidEvent => {
+                FailedToRegister
+            }
             LvError::Uninitialized => NotAvailable,
             LvError::LvOOMemory => FailedToRegister,
-            LvError::AlreadyInUse => FailedToRegister,
         }
     }
 }
@@ -192,29 +195,92 @@ pub enum PointerEvent {
     DragThrowBegin,
 }
 
-pub(crate) unsafe extern "C" fn event_callback<'a, T, F>(event: *mut rs_lvgl_sys::lv_event_t)
-where
-    T: Widget<'a> + Sized,
-    F: FnMut(T, Event<<T as Widget<'a>>::SpecialEvent>),
-{
-    let code = rs_lvgl_sys::lv_event_get_code(event);
-    let obj = rs_lvgl_sys::lv_event_get_target_obj(event);
-    if let Ok(code) = code.try_into() {
-        if let Some(obj_ptr) = NonNull::new(obj) {
-            let object = T::from_raw(obj_ptr).unwrap();
-            let user_closure = &mut *(rs_lvgl_sys::lv_event_get_user_data(event) as *mut F);
-            user_closure(object, code);
+/// Single-threaded callback ownership shared by event and animation bridges.
+pub(crate) struct Callback<F> {
+    run: RefCell<F>,
+    deleted: Cell<bool>,
+}
+
+impl<F> Callback<F> {
+    pub(crate) fn new(run: F) -> crate::Box<Self> {
+        crate::Box::new(Self {
+            run: RefCell::new(run),
+            deleted: Cell::new(false),
+        })
+    }
+
+    /// # Safety
+    /// `data` is a live raw Box from new. The native owner must call delete
+    /// exactly once and stop dispatching after deletion.
+    pub(crate) unsafe fn invoke(data: *mut Self, invoke: impl FnOnce(&mut F)) {
+        let slot = unsafe { &*data };
+        let Ok(mut run) = slot.run.try_borrow_mut() else {
+            return;
+        };
+        invoke(&mut run);
+        drop(run);
+        if slot.deleted.get() {
+            // SAFETY: delete transferred the last ownership to this invocation.
+            unsafe { drop(crate::Box::from_raw(data)) };
+        }
+    }
+
+    /// # Safety
+    /// `data` must be the registration's unique live raw Box, as in invoke.
+    pub(crate) unsafe fn delete(data: *mut Self) {
+        let slot = unsafe { &*data };
+        if slot.run.try_borrow_mut().is_err() {
+            slot.deleted.set(true);
+        } else {
+            // SAFETY: no invocation owns the callback at this point.
+            unsafe { drop(crate::Box::from_raw(data)) };
         }
     }
 }
 
-pub(crate) unsafe extern "C" fn drop_event_callback<F>(event: *mut rs_lvgl_sys::lv_event_t) {
-    let user_data = rs_lvgl_sys::lv_event_get_user_data(event);
-    if !user_data.is_null() {
-        drop(crate::Box::<F>::from_raw(user_data as *mut F));
-        let target = rs_lvgl_sys::lv_event_get_target_obj(event);
-        if !target.is_null() {
-            rs_lvgl_sys::lv_obj_set_user_data(target, core::ptr::null_mut());
+pub(crate) fn listen<S, F: FnMut(Event<S>) + 'static>(
+    object: &impl NativeObject,
+    callback: F,
+) -> LvResult<()> {
+    let data = crate::Box::into_raw(Callback::new(callback));
+    // SAFETY: the same registration receives ordinary events and DELETE.
+    // A failed installation has no native owner, so reclaim its box here.
+    unsafe {
+        if sys::lv_obj_add_event_cb(
+            object.raw().as_ptr(),
+            Some(event_callback::<S, F>),
+            sys::lv_event_code_t_LV_EVENT_ALL,
+            data.cast(),
+        )
+        .is_null()
+        {
+            drop(crate::Box::from_raw(data));
+            return Err(LvError::LvOOMemory);
+        }
+    }
+    Ok(())
+}
+
+unsafe extern "C" fn event_callback<S, F: FnMut(Event<S>)>(event: *mut sys::lv_event_t) {
+    // SAFETY: listen installed this exact type for one target. A child's
+    // bubbled event never owns the parent's callback.
+    unsafe {
+        if sys::lv_event_get_target_obj(event) != sys::lv_event_get_current_target_obj(event) {
+            return;
+        }
+        let code = sys::lv_event_get_code(event);
+        let data = sys::lv_event_get_user_data(event).cast::<Callback<F>>();
+        if code == sys::lv_event_code_t_LV_EVENT_DELETE {
+            // Unlink before running a capture destructor. Other DELETE
+            // listeners may synchronously dispatch another event.
+            sys::lv_obj_remove_event_cb_with_user_data(
+                sys::lv_event_get_current_target_obj(event),
+                Some(event_callback::<S, F>),
+                data.cast(),
+            );
+            Callback::delete(data);
+        } else if let Ok(code) = code.try_into() {
+            Callback::invoke(data, |callback| callback(code));
         }
     }
 }

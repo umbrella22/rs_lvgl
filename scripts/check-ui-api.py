@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -222,7 +223,7 @@ pub fn static_and_borrowed_text(short: &str) -> View<()> {
 }
 fn is_copy<T: Copy>() {}
 pub fn preserved_copy() {
-    is_copy::<Font>(); is_copy::<Style>(); is_copy::<Theme>(); is_copy::<ImageSource>();
+    is_copy::<Font>(); let _ = style().shadow_width(2).clone(); is_copy::<Theme>(); is_copy::<ImageSource>();
 }
 pub fn policies(ui: &mut Ui<CounterAction>, font: FontResource) -> View<CounterAction> {
     let policy = QueuePolicy::new(QueueOverflow::RejectNew).coalesce(|_, _| None);
@@ -287,10 +288,12 @@ def main():
             '[workspace]\n[dependencies]\n'
             f'rs_lvgl_ui={{path={json.dumps(str(ROOT / "rs_lvgl_ui"))},'
             'default-features=false,features=["alloc"]}\n'
+            f'rs_lvgl={{path={json.dumps(str(ROOT / "rs_lvgl"))},default-features=false}}\n'
             f'rs_lvgl_sys={{path={json.dumps(str(ROOT / "rs_lvgl_sys"))}}}\n'
             '[features]\nslider=["rs_lvgl_ui/widget-slider"]\n'
             'controls=["rs_lvgl_ui/widget-slider","rs_lvgl_ui/widget-switch","rs_lvgl_ui/widget-checkbox","rs_lvgl_ui/widget-textarea"]\n'
             'all-widgets=["rs_lvgl_ui/widgets-all"]\n'
+            'components=["rs_lvgl_ui/components"]\n'
             'charts=["rs_lvgl_ui/widget-chart"]\n'
             'image=["rs_lvgl_ui/widget-image"]\n'
             'diagnostics=["rs_lvgl_ui/diagnostics"]\n'
@@ -315,6 +318,47 @@ def main():
               errors=("E0200",), symbols=("NativeObject",))
         check("external-unsafe-impl", BORROWED_NATIVE_OBJECT)
         check("core-no-std", CORE)
+        # The raw consumer keeps the default chart and font even when UI only
+        # enables alloc. Explicit UI-only constructors remain feature gated.
+        check("additive-raw-defaults", """#![no_std]
+pub fn raw() {
+    let _ = rs_lvgl_sys::lv_chart_create;
+    let _ = core::ptr::addr_of!(rs_lvgl_sys::lv_font_montserrat_28);
+}
+""")
+        check("legacy-handlers-removed", "#![no_std]\nuse rs_lvgl_ui::Handlers;",
+              errors=("E0432",), symbols=("Handlers",))
+        check("style-reuse-needs-clone", """#![no_std]
+fn copy<T: Copy>() {}
+pub fn bad() { copy::<rs_lvgl_ui::Style>(); }
+""", errors=("E0277",), symbols=("Copy", "Style"))
+        check("panel-action-removed", """#![no_std]
+pub fn bad() {
+    let _ = rs_lvgl_ui::components::panel::Panel::<()>::new("Status").action(rs_lvgl_ui::label("Go"));
+}
+""", features=("components",), errors=("E0599",), symbols=("action",))
+        check("callback-rejects-borrow", """#![no_std]
+pub fn bad(button: &mut rs_lvgl::widgets::Button<'_>, count: &mut usize) {
+    button.on_event(move |_| *count += 1).unwrap();
+}
+""", errors=("E0521",), symbols=("count",))
+        check("retained-style-rejects-borrow", """#![no_std]
+use rs_lvgl::{Obj, Part, Widget, style::Style};
+pub fn bad(obj: &mut Obj<'_>, style: &Style) {
+    obj.add_style(Part::Main, style);
+}
+""", errors=("E0521",), symbols=("style",))
+        check("retained-grid-rejects-borrow", """#![no_std]
+use rs_lvgl::style::{Style, CoordDesc};
+pub fn bad(style: &mut Style, tracks: &CoordDesc<1>) {
+    style.set_grid_column_dsc_array(tracks);
+}
+""", errors=("E0521",), symbols=("tracks",))
+        guide = (ROOT / "docs/ui-api-migration.md").read_text()
+        examples = re.findall(r"```rust\n(.*?)```", guide, re.S)
+        if len(examples) != 2:
+            raise RuntimeError("Expected both migration examples")
+        check("migration-examples", "#![no_std]\n" + "\n".join(examples))
         check("custom-props-no-std", (ROOT / "rs_lvgl_ui/tests/api/custom.rs").read_text())
         check("custom-removed-tick-spelling", (ROOT / "rs_lvgl_ui/tests/api/custom.rs").read_text().replace("fn tick(", "fn update("), errors=("E0407",), symbols=("update", "CustomWidget"))
         check("custom-props-required", (ROOT / "rs_lvgl_ui/tests/api/custom.rs").read_text().replace("type Props = GaugeProps;", ""), errors=("E0046",), symbols=("Props",))
@@ -512,6 +556,16 @@ pub fn transfer(raw: core::ptr::NonNull<rs_lvgl_sys::lv_font_t>,
         check("raw-requires-unsafe",
               '#![no_std]\npub fn invalid() { let _: rs_lvgl_ui::View<()> = '
               'rs_lvgl_ui::raw(|_| None); }\n', errors=("E0133",), symbols=("raw",))
+        # Remove just the raw defaults, then opt back into individual capabilities.
+        raw = f'rs_lvgl_sys={{path={json.dumps(str(ROOT / "rs_lvgl_sys"))}}}'
+        manifest.write_text(manifest.read_text().replace(raw, raw[:-1] + ",default-features=false}"))
+        chart = "#![no_std]\npub fn raw() { let _ = rs_lvgl_sys::lv_chart_create; }"
+        font = "#![no_std]\npub fn raw() { let _ = core::ptr::addr_of!(rs_lvgl_sys::lv_font_montserrat_28); }"
+        check("raw-core-excludes-chart", chart, errors=("E0425",), symbols=("lv_chart_create",))
+        check("raw-core-excludes-font", font, errors=("E0425",), symbols=("lv_font_montserrat_28",))
+        check("raw-chart-restored", chart, features=("charts",))
+        check("raw-chart-without-font", font, features=("charts",),
+              errors=("E0425",), symbols=("lv_font_montserrat_28",))
     print(f"Passed {len(records) - 1} public UI API contracts.")
 
 

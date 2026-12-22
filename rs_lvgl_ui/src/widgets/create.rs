@@ -9,11 +9,11 @@ use rs_lvgl_sys::lv_obj_t;
 ///
 /// A calendar is a container around a button matrix whose events bubble to
 /// the calendar; the handlers of the calendar node must observe them.
-pub(crate) fn event_inner_target(tag: KindTag, obj: NonNull<lv_obj_t>) -> *mut lv_obj_t {
+pub(crate) fn event_inner_target(tag: KindTag, _obj: NonNull<lv_obj_t>) -> *mut lv_obj_t {
     match tag {
         // SAFETY: `obj` is a live calendar; the button matrix is its child.
         #[cfg(feature = "widget-calendar")]
-        KindTag::Calendar => unsafe { rs_lvgl_sys::lv_calendar_get_btnmatrix(obj.as_ptr()) },
+        KindTag::Calendar => unsafe { rs_lvgl_sys::lv_calendar_get_btnmatrix(_obj.as_ptr()) },
         _ => core::ptr::null_mut(),
     }
 }

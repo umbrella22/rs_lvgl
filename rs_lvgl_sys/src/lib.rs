@@ -7,18 +7,28 @@
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
-pub fn _bindgen_raw_src() -> &'static str {
-    include_str!(concat!(env!("OUT_DIR"), "/bindings.rs"))
-}
-
-// Emscripten supplies libc, including locale-aware symbols used by libc++.
-// Exporting fallback string symbols alongside it causes duplicate definitions.
-#[cfg(not(target_os = "emscripten"))]
-mod string_impl;
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lvgl_string_comparisons_respect_bounds_and_unsigned_bytes() {
+        let short = c"ab";
+        let long = c"abc";
+        // SAFETY: all strings are live, NUL-terminated and read-only.
+        unsafe {
+            for n in 0..=2 {
+                assert_eq!(lv_strncmp(short.as_ptr(), long.as_ptr(), n), 0);
+            }
+            for n in 3..=4 {
+                assert!(lv_strncmp(short.as_ptr(), long.as_ptr(), n) < 0);
+                assert!(lv_strncmp(long.as_ptr(), short.as_ptr(), n) > 0);
+            }
+            assert!(lv_strcmp(short.as_ptr(), long.as_ptr()) < 0);
+            assert!(lv_strcmp(long.as_ptr(), short.as_ptr()) > 0);
+            assert!(lv_strcmp(c"\xff".as_ptr(), c"\x7f".as_ptr()) > 0);
+        }
+    }
 
     /// LVGL 9 sanity: lv_init succeeds and a created display reports the
     /// requested resolution through the real (non-NULL) display path.

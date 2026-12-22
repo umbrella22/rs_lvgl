@@ -1,10 +1,26 @@
 //! Retained property projection and structural replacement decisions.
 
 use crate::custom::CustomWidgetKind;
-use crate::node::{
-    CalendarDate, Color, GridTrack, ImageSource, RollerMode, Span, TextOverflow, Tile, WidgetKind,
-};
-use alloc::{borrow::Cow, string::String, vec::Vec};
+use crate::node::{GridTrack, TextOverflow, WidgetKind};
+use alloc::{borrow::Cow, vec::Vec};
+
+pub(crate) enum LabelText {
+    Owned(alloc::string::String),
+    Static(&'static str),
+    #[cfg(feature = "components")]
+    Shared(alloc::rc::Rc<str>),
+}
+
+impl AsRef<str> for LabelText {
+    fn as_ref(&self) -> &str {
+        match self {
+            Self::Owned(text) => text,
+            Self::Static(text) => text,
+            #[cfg(feature = "components")]
+            Self::Shared(text) => text,
+        }
+    }
+}
 
 pub(crate) enum Props {
     #[cfg(feature = "widget-ime-pinyin")]
@@ -42,7 +58,7 @@ pub(crate) enum Props {
     },
     #[cfg(feature = "widget-tabview")]
     Tabview {
-        tabs: Vec<String>,
+        tabs: Vec<alloc::string::String>,
         active: u32,
     },
     #[cfg(feature = "widget-keyboard")]
@@ -50,7 +66,7 @@ pub(crate) enum Props {
         target: u64,
     },
     Label {
-        text: Cow<'static, str>,
+        text: LabelText,
         text_overflow: TextOverflow,
     },
     Button {
@@ -80,25 +96,25 @@ pub(crate) enum Props {
     },
     #[cfg(feature = "widget-image")]
     Image {
-        source: ImageSource,
+        source: crate::ImageSource,
         scale: crate::Scale,
     },
     #[cfg(feature = "widget-checkbox")]
     Checkbox {
-        text: String,
+        text: alloc::string::String,
         checked: bool,
     },
     #[cfg(feature = "widget-textarea")]
     Textarea {
-        text: String,
-        placeholder: String,
+        text: alloc::string::String,
+        placeholder: alloc::string::String,
         one_line: bool,
         password: bool,
         options: Option<alloc::boxed::Box<crate::TextareaInputOptions>>,
     },
     #[cfg(feature = "widget-dropdown")]
     Dropdown {
-        options: Vec<String>,
+        options: Vec<alloc::string::String>,
         selected: u32,
     },
     #[cfg(feature = "widget-arc")]
@@ -118,10 +134,10 @@ pub(crate) enum Props {
     Chart(alloc::boxed::Box<crate::ChartSpec>),
     #[cfg(feature = "widget-roller")]
     Roller {
-        options: Vec<String>,
+        options: Vec<alloc::string::String>,
         selected: u32,
         visible_rows: u32,
-        mode: RollerMode,
+        mode: crate::RollerMode,
     },
     #[cfg(feature = "widget-spinbox")]
     Spinbox {
@@ -139,7 +155,7 @@ pub(crate) enum Props {
     },
     #[cfg(feature = "widget-led")]
     Led {
-        color: Color,
+        color: crate::Color,
         brightness: u8,
     },
     #[cfg(feature = "widget-line")]
@@ -148,49 +164,49 @@ pub(crate) enum Props {
     },
     #[cfg(feature = "widget-buttonmatrix")]
     ButtonMatrix {
-        rows: Vec<Vec<String>>,
+        rows: Vec<Vec<alloc::string::String>>,
     },
     #[cfg(feature = "widget-table")]
     Table {
-        cells: Vec<Vec<String>>,
+        cells: Vec<Vec<alloc::string::String>>,
         column_widths: Vec<i32>,
     },
     #[cfg(feature = "widget-tileview")]
     Tileview {
-        tiles: Vec<Tile>,
+        tiles: Vec<crate::Tile>,
         active: u32,
     },
     #[cfg(feature = "widget-msgbox")]
     MessageBox {
-        title: Option<String>,
-        text: String,
-        buttons: Vec<String>,
+        title: Option<alloc::string::String>,
+        text: alloc::string::String,
+        buttons: Vec<alloc::string::String>,
     },
     #[cfg(feature = "widget-calendar")]
     Calendar {
         year: u16,
         month: u8,
-        today: Option<CalendarDate>,
-        highlighted: Vec<CalendarDate>,
+        today: Option<crate::CalendarDate>,
+        highlighted: Vec<crate::CalendarDate>,
     },
     #[cfg(feature = "widget-span")]
     Spans {
-        spans: Vec<Span>,
+        spans: Vec<crate::Span>,
     },
     #[cfg(feature = "widget-imagebutton")]
     ImageButton {
-        released: ImageSource,
-        pressed: Option<ImageSource>,
+        released: crate::ImageSource,
+        pressed: Option<crate::ImageSource>,
     },
     #[cfg(feature = "widget-animimage")]
     AnimatedImage {
-        frames: Vec<ImageSource>,
+        frames: Vec<crate::ImageSource>,
         duration_ms: u32,
         repeat: u32,
     },
     #[cfg(feature = "widget-arclabel")]
     ArcLabel {
-        text: String,
+        text: alloc::string::String,
         radius: u32,
         start_angle: i32,
         angle_size: i32,
@@ -203,8 +219,8 @@ pub(crate) fn retain_static_text(props: &mut Props, text: Option<&'static str>) 
         match props {
             Props::Label {
                 text: destination, ..
-            }
-            | Props::Button { text: destination } => *destination = Cow::Borrowed(text),
+            } => *destination = LabelText::Static(text),
+            Props::Button { text: destination } => *destination = Cow::Borrowed(text),
             _ => unreachable!("only label/button descriptors carry static text"),
         }
     }
@@ -269,7 +285,15 @@ pub(crate) fn into_props(kind: WidgetKind) -> (Props, Option<CustomWidgetKind>) 
             text,
             text_overflow,
         } => Props::Label {
-            text: text.into(),
+            text: LabelText::Owned(text),
+            text_overflow,
+        },
+        #[cfg(feature = "components")]
+        WidgetKind::SharedLabel {
+            text,
+            text_overflow,
+        } => Props::Label {
+            text: LabelText::Shared(text),
             text_overflow,
         },
         WidgetKind::Button { text } => Props::Button { text: text.into() },

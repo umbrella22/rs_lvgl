@@ -45,6 +45,8 @@ jobs:
         run: |
           cargo build --workspace --locked
           cargo test --workspace --locked -- --test-threads=1
+      - name: Check LVGL and C runtime string symbols
+        run: python3 scripts/check-libc-symbols.py
       - name: Check examples and no_std configuration
         run: |
           cargo check -p rs_lvgl_ui --locked --examples --features showcase,rust_timer
@@ -80,7 +82,7 @@ jobs:
         run: |
           cargo test -p rs_lvgl_ui --locked --no-default-features --features alloc,components -- --test-threads=1
           cargo check -p rs_lvgl_ui --locked --no-default-features --lib
-          cargo check -p rs_lvgl_ui --locked --no-default-features --features alloc,no-autoinit --lib
+          cargo check -p rs_lvgl_ui --locked --no-default-features --features alloc --lib
           cargo check -p rs_lvgl_ui --locked --no-default-features --features alloc,diagnostics,strict-properties --lib
           for capability in widget-slider widget-textarea widget-chart input-keypad input-gridnav widget-canvas widget-qrcode widget-barcode widget-gif widget-lottie widget-ime-pinyin font-cjk-14 font-cjk-16; do
             cargo check -p rs_lvgl_ui --locked --no-default-features --features "alloc,$capability" --lib
@@ -218,6 +220,17 @@ jobs:
           sudo apt-get install -y clang libclang-dev g++ pkg-config
       - name: Fetch locked workspace dependencies
         run: cargo fetch --locked
+      - name: Exercise row streaming and the isolated file-backed font configuration
+        run: |
+          cargo run --locked -p rs_lvgl_ui --example scroll_panel
+          mkdir -p target/binfont
+          curl --fail --location --retry 3 --output target/binfont/font.ttf \
+            https://raw.githubusercontent.com/lvgl/lvgl/3c5c764b6cefdfa7767fd796f5064a4deccd13ea/tests/src/test_files/fonts/noto/NotoSansSC-Regular.ttf
+          echo "ae82f4e2a55e1316a55bcc1d05e9555ce08d8bda07e893b486896b626fd852ff  target/binfont/font.ttf" | sha256sum --check
+          npm install --prefix target/binfont --ignore-scripts --no-audit --no-fund lv_font_conv@1.5.3
+          python3 scripts/check-ui-binfont.py --font target/binfont/font.ttf --converter target/binfont/node_modules/.bin/lv_font_conv
+      - name: Verify ThorVG compressor allocation and release
+        run: python3 scripts/check-thorvg-allocator.py --artifacts target/thorvg-allocator
       - name: Verify strict balance and leak sensitivity
         run: python3 scripts/check-ui-leaks.py --locked --artifacts target/leak-audit
       - name: Measure descriptor updates with owned and static text
@@ -234,6 +247,8 @@ jobs:
         with:
           name: rs-lvgl-heap-contracts
           path: |
+            target/thorvg-allocator/*.log
+            target/thorvg-allocator/commands.json
             target/leak-audit/*.log
             target/leak-audit/*.json
             target/update-costs/owned/*.log

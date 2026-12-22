@@ -1,18 +1,13 @@
 # rs_lvgl_ui
 
-Version 0.9.0 uses the LVGL 9.6.1 security and maintenance release. The typed
-UI construction and display contracts remain available. See the
-[migration guide](../docs/ui-api-migration.md) for low-level compatibility.
-
-Version 0.8.0 adds controlled range/text editing, chart descriptors/history and
-custom properties with breaking chart/custom signatures. Follow the
-[migration guide](../docs/ui-api-migration.md) when upgrading from 0.6.0 and the
-[capability guide](../docs/ui-capability-depth.md) for the new APIs.
+This checkout targets the unreleased 0.13.0 API. See the single
+[migration guide](../docs/ui-api-migration.md) for changes since 0.9.0.
+Initialize LVGL with `rs_lvgl::init()` on the UI thread before creating a display.
 
 The [browser studio](https://umbrella22.github.io/rs_lvgl_website/en/studio.html) is built from a separately pinned website checkout. The native Studio in this source has eleven pages; deployment of its new depth pages to the website is separate. See the [site build instructions](https://github.com/umbrella22/rs_lvgl_website).
 
 
-A declarative Rust UI layer for LVGL 9.6. Version 0.8.0 provides lazy composition,
+A declarative Rust UI layer for LVGL 9.6. The UI provides lazy composition,
 semantic events, typed construction and explicit form bindings. See the
 [composition guide](../docs/ui-composition.md) for conversion boundaries,
 controlled-input behavior and runnable examples.
@@ -59,7 +54,7 @@ native configuration limits.
 | `strict-properties` | no | Reject dedicated modifiers applied to the wrong widget kind, before native mutation. |
 | `update-metrics` | no | Label-text writes, chart sample appends/full writes and full-sync counters. Draws, allocator calls and other setters are not counted. |
 | `cost-static-text` | no | Acceptance-only static-text comparison mode; includes `update-metrics`. |
-| `no-autoinit` | no | Forwards `lvgl/unsafe_no_autoinit`; target platforms call `rs_lvgl::init()` themselves. |
+
 | `components` | yes | The `rs_lvgl_ui::components` module. Uses only the core widgets. |
 | `widgets-all` | yes | The original widget set, including typed Canvas and raw list/menu/win; optional media/IME extensions are separate. |
 | `widget-<name>` | original set via `widgets-all` | One widget and its typed constructor; QR/barcode/GIF/Lottie/Pinyin are opt-in. |
@@ -67,21 +62,20 @@ native configuration limits.
 | `fonts-vendored` | yes | Montserrat 12, 16, 28 and 48. |
 | `font-montserrat-<size>` | via `fonts-vendored` | One Montserrat size (8–48, even sizes) and `Font::montserrat_<size>`. |
 
-Target builds should use `--no-default-features --features alloc,no-autoinit`
+Target builds should use `--no-default-features --features alloc`
 plus the widgets and fonts they use (see [Choosing widgets](#choosing-widgets)).
 
 ## Choosing widgets
 
-LVGL's linker sections alone cannot drop unused widgets: the reconciler and
-LVGL's default theme reference every enabled widget class. `rs_lvgl_ui` therefore
-turns each optional widget into a Cargo feature, and `rs_lvgl_sys` writes a
-`lv_conf.h` with `LV_USE_<WIDGET>` set only for the enabled ones, so disabled
-widgets are not compiled at all. The defaults keep the full set.
+The UI selects the native capabilities required by its widgets. The linked
+provider takes the union of requests. For a reduced build disable defaults on
+all direct dependencies, including `rs_lvgl` and `rs_lvgl_sys`. A raw consumer
+with the `widgets-vendored` or `fonts-vendored` preset can add native symbols
+without expanding the UI API. Application headers remain authoritative.
 
 ```toml
-[dependencies]
 [dependencies.rs_lvgl_ui]
-version = "0.9.0"
+path = "../lv_binding_rust/rs_lvgl_ui"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-20",
@@ -113,15 +107,10 @@ features = [
   a widget, or keeps `rs_lvgl_ui`'s default features, turns it on for the whole
   build. Check `cargo tree -e features -i rs_lvgl_sys` when a widget is not being
   removed.
-- LVGL's official widgets demo (`rs_lvgl_sys/lv-demo-widgets`) needs the full
-  configuration and disables this selection with a build warning.
-
-Builds with only some widgets allow `dead_code` and related lints for helpers
-that are shared by several widgets; the full set keeps every lint.
+- The official widgets demo requests both vendored presets.
+- Reduced builds keep compiler checks for unused unsafe blocks.
 
 ## Quick start
-
-This example also works with the published 0.8.0 packages.
 
 Use ordinary function constructors, `App::Action` and flat style modifiers.
 The [style and action guide](../docs/ui-styles.md) defines initialization,
@@ -240,6 +229,10 @@ item with `.into_view()`. See [composition and forms](../docs/ui-composition.md)
   reorders. Keys must be unique among siblings. A key change on a node that is
   updated in place (the root or a tab page) replaces its native subtree, like a
   kind change.
+- A passive node stores one optional handler pointer. The first handler
+  allocates a set. Capturing closures can require additional allocations.
+- Clone a reusable `Style` before passing it to multiple nodes. Common properties
+  stay inline. Extended properties allocate on first use and use copy-on-write.
 - Constructors initialize each view's embedded style. Use `.gap(12)`,
   `.padding(16)`, `.width(percent(100))`, `.height(content())`, `.grow(1)`,
   `.font(theme.title_font)` and `.text_color(theme.text)` directly on the view.
@@ -398,12 +391,14 @@ item with `.into_view()`. See [composition and forms](../docs/ui-composition.md)
 ## Components
 
 The default `components` feature adds `rs_lvgl_ui::components`, composite
-components built only from plain nodes. They replace LVGL widgets that are
+components built from core widgets and custom nodes. They replace LVGL widgets that are
 deprecated in v9.6 and removed in v10 (`lv_list`, `lv_win`, `lv_menu`) and add
 overlay building blocks:
 
 | Module | Kind | Purpose |
 | --- | --- | --- |
+| `virtual_text_list` | controlled offset | Fixed-height text with recycled, noninteractive labels |
+| `virtual_list` | controlled offset | Fixed-height vertical rows, built only for the viewport and its overscan |
 | `list` | stateless | `list`, `section` and `ListItem` rows with icon, text, detail or trailing node, chevron, pressed and selected styles |
 | `panel` | stateless | `Panel`: title, header actions (`icon_button`) and a content area |
 | `nav` | stateful | `NavState<P>` page stack, `NavMsg<P>`, `link` rows and a `view` with a back button |
@@ -423,12 +418,120 @@ platform posts while toasts are visible. Combine several overlays with
 
 Development slots accept typed nodes directly: ListItem `leading`, `content`
 and `trailing` retain their keys, explicit styles and actions. Panel
-`header_action`/`header_actions` append header widgets; its existing `action`
-spelling remains. Panel/Dialog `content` replaces the body and later
+`header_action` and `header_actions` append header widgets. Panel/Dialog `content` replaces the body and later
 `child`/`children` append. Footer dialog actions are separate. See the
 [slot contracts](../docs/ui-composition.md#component-inputs-and-slots).
 
-See `examples/components.rs` for a settings app that uses all of them.
+See `examples/components.rs` for a settings app using these slots.
+
+### Fixed-height virtual lists
+
+For a long list, keep the scroll position in the app and pass the latest
+`ScrollOffset.y` back on render. A row builder can borrow the model.
+
+```rust
+use rs_lvgl_ui::prelude::*;
+
+fn names(data: &[(u64, String)], y: i32) -> Result<View<ScrollOffset>, UiError> {
+    virtual_list(data.len(), |i| {
+        label(data[i].1.as_str()).key(Key::Id(data[i].0))
+    })
+    .item_height(24)
+    .height(px(128))
+    .overscan(2)
+    .view(y, |offset| offset)
+}
+```
+
+Use unique stable keys for reorderable data. Unkeyed rows use their index.
+Each row has an absolutely positioned clipping container. With keypad
+input enabled, focus a mounted widget by its explicit key. Jump and render
+before focusing an off-window row. Off-window rows unmount, so keep edits
+and selection in the model. The default buffer is two rows on each side.
+Keep the viewport height and row height fixed in positive pixels and leave
+the list's padding, gap and scroll handler intact. Variable heights are
+unsupported. Invalid dimensions and native coordinate overflow return
+`UiError::InvalidProperty` before the first row is built.
+
+Use `offset_for(index)?` on the configured builder to jump to a row. The
+last page stops at the content boundary. For native scrolling alone,
+`window_at(y)?` lets the app [skip redundant renders](../docs/ui-composition.md#scrolling-a-fixed-height-window).
+Ordinary `column` and `list` still build all children.
+
+### Read-only text rows
+
+Use one clipped label per row when the list needs no per-row actions, focus
+or state. The builder runs in index order. Native label addresses belong to
+reusable slots and can represent different records after a scroll.
+
+```rust
+use rs_lvgl_ui::prelude::*;
+
+fn lines(data: &[String], y: i32, font: &FontResource) -> Result<View<ScrollOffset>, UiError> {
+    let list = virtual_text_list(data.len(), |i| data[i].as_str())
+        .item_height(24)
+        .height(px(128))
+        .overscan(2)
+        .view(y, |s| s)?;
+    Ok(list.scrollbar_mode(ScrollbarMode::Off).font_resource(font.clone()))
+}
+```
+
+For expensive row formatting, store one `TextListCache::default()` per list
+in the app. Replace the `view` call with
+`.view_cached(y, &self.lines_cache, self.lines_revision, |s| s)?`. A cache
+hit skips the string builder. Advance the revision whenever the same index
+can produce different text, including a sort or locale change. Call
+`clear()` when unloading the data. Prefer `view` for frequent full changes
+or disjoint jumps, where shared strings cost extra allocations. See
+[window reuse](../docs/ui-composition.md#reusing-formatted-lines).
+
+The font override is optional. For repeated glyphs, create
+`FontResource::cached_montserrat_14()?` once after LVGL initialization and
+retain it in the app. It needs the built-in font, synchronous software
+drawing and disabled native image caches. Budget 32 kerning pairs and 16
+masks of up to 192 bytes each plus metadata. Use
+`FontResource::montserrat_14_with_masks(n)` for 0 to 16 slots. Zero keeps
+only the metric cache. Release the UI and all font
+clones before deinitialization. Profile the actual character set to decide
+whether the cache earns its RAM cost.
+
+For dedicated full-screen lists, see [retained scrolling](../docs/display.md#retained-scrolling)
+for the separate display contract and memory budget.
+
+For full-screen hardware scrolling, see the
+[controller adapter](../docs/display.md#hardware-vertical-scrolling).
+Run `cargo run --locked -p rs_lvgl_ui --example scroll_panel` to inspect
+the transferred byte count during a scroll, a jump and a subsequent scroll.
+
+### Binary fonts on ordinary filesystems
+
+Register a normal LVGL file driver first. For a large trusted binary font,
+use `GlyphLoading::OnDemand` to keep the file open and read glyph bitmaps
+while drawing. `GlyphLoading::Eager` loads all bitmaps during construction.
+Descriptors remain resident in either mode. Cache a handle outside the view
+and pass clones to `.font_resource(...)`.
+
+```rust
+use core::ffi::CStr;
+use rs_lvgl_ui::prelude::*;
+
+// SAFETY: S is the application's registered ordinary file driver.
+// This trusted binfont and driver remain available until UI teardown.
+// Rendering is synchronous on the initialized LVGL thread.
+let path = CStr::from_bytes_with_nul(b"S:/fonts/menu.bin\0").unwrap();
+let font = unsafe { FontResource::from_binfont_file(path, GlyphLoading::OnDemand) }?;
+let title: View<()> = label("中文显示").font_resource(font.clone());
+```
+
+Use trusted converter output and keep the filesystem stable. A missing
+file returns `UiError::InvalidProperty`. Do not pass a MEMFS drive or an
+extended path to this API. Native image caches must be off. Release the
+UI and every clone before deinitializing LVGL or removing the driver.
+The [host comparison](../scripts/check-ui-binfont.py) generates a test
+binfont with `lv_font_conv` 1.5.3 and runs the isolated stdio test.
+Pass `--font ../lvgl/tests/src/test_files/fonts/noto/NotoSansSC-Regular.ttf`
+and `--converter /path/to/lv_font_conv`. No filesystem is enabled by default.
 
 ## Touch, keys and scrolling
 
@@ -842,7 +945,7 @@ cargo test -p rs_lvgl_ui -- --test-threads=1
 cargo check -p rs_lvgl_ui --no-default-features --features alloc
 cargo check -p rs_lvgl_ui --no-default-features --features alloc,widget-slider
 cargo check -p rs_lvgl_ui --target riscv32imafc-unknown-none-elf \
-  --no-default-features --features alloc,no-autoinit
+  --no-default-features --features alloc
 ```
 
 Cross-compiling needs a RISC-V GCC and its newlib headers. `cc-rs` accepts a

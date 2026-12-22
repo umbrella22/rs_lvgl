@@ -1,8 +1,19 @@
 //! Constructors for data views.
 
-use crate::node::{Color, Node, Span, WidgetKind};
+use crate::node::{Node, WidgetKind};
 use crate::View;
-use alloc::{string::String, vec::Vec};
+#[cfg(any(
+    feature = "widget-table",
+    feature = "widget-msgbox",
+    feature = "widget-arclabel"
+))]
+use alloc::string::String;
+#[cfg(any(
+    feature = "widget-table",
+    feature = "widget-msgbox",
+    feature = "widget-calendar"
+))]
+use alloc::vec::Vec;
 
 /// A scale with a range, total tick count and major tick interval.
 #[cfg(feature = "widget-scale")]
@@ -26,7 +37,7 @@ pub fn spinner<M>() -> View<M> {
 
 /// An LED indicator at full brightness.
 #[cfg(feature = "widget-led")]
-pub fn led<M>(color: Color) -> View<M> {
+pub fn led<M>(color: crate::Color) -> View<M> {
     Node::new(WidgetKind::Led {
         color,
         brightness: 255,
@@ -85,7 +96,7 @@ pub fn calendar<M>(year: u16, month: u8) -> View<M> {
 
 /// Rich text made of styled spans.
 #[cfg(feature = "widget-span")]
-pub fn spans<M>(spans: impl IntoIterator<Item = Span>) -> View<M> {
+pub fn spans<M>(spans: impl IntoIterator<Item = crate::Span>) -> View<M> {
     Node::new(WidgetKind::Spans {
         spans: spans.into_iter().collect(),
     })

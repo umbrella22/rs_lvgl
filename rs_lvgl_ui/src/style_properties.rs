@@ -44,7 +44,7 @@ macro_rules! properties {
         #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
         pub(crate) struct ExtendedStyle { $(pub(crate) $field: Option<$ty>,)* }
         impl ExtendedStyle {
-            pub(crate) fn merge(&mut self, other: Self) {
+            pub(crate) fn merge(&mut self, other: &Self) {
                 $(if other.$field.is_some() { self.$field = other.$field; })*
             }
             pub(crate) fn clear(obj: NonNull<lv_obj_t>, selector: u32) {
@@ -52,7 +52,22 @@ macro_rules! properties {
                 unsafe { $(rs_lvgl_sys::lv_obj_remove_local_style_prop(obj.as_ptr(),
                     rs_lvgl_sys::$prop as rs_lvgl_sys::lv_style_prop_t, selector);)* }
             }
-            pub(crate) fn apply(self, obj: NonNull<lv_obj_t>, selector: u32) {
+            pub(crate) fn patch(obj: NonNull<lv_obj_t>, selector: u32, old: Option<&Self>, new: Option<&Self>) {
+                // SAFETY: the live selector takes validated scalar copies only.
+                unsafe { $(
+                    let previous = old.and_then(|style| style.$field);
+                    let next = new.and_then(|style| style.$field);
+                    if previous != next {
+                        if let Some(value) = next {
+                            rs_lvgl_sys::$setter(obj.as_ptr(), ($convert)(value), selector);
+                        } else {
+                            rs_lvgl_sys::lv_obj_remove_local_style_prop(obj.as_ptr(),
+                                rs_lvgl_sys::$prop as rs_lvgl_sys::lv_style_prop_t, selector);
+                        }
+                    }
+                )* }
+            }
+            pub(crate) fn apply(&self, obj: NonNull<lv_obj_t>, selector: u32) {
                 // SAFETY: values were validated before reconciliation. These setters
                 // copy scalar values; no borrowed data is retained by C.
                 unsafe { $(if let Some(value) = self.$field {
@@ -63,7 +78,9 @@ macro_rules! properties {
         impl Style { $(
             $(#[$doc])*
             pub fn $field(mut self, value: $ty) -> Self {
-                self.extended.$field = Some(value); self
+                let extended = self.extended.get_or_insert_with(Default::default);
+                alloc::rc::Rc::make_mut(extended).$field = Some(value);
+                self
             }
         )* }
         impl<M, K> crate::node::Node<M, K> { $(
@@ -77,8 +94,6 @@ macro_rules! properties {
 }
 
 properties! {
-    /// Shadow blur diameter in pixels. Negative widths are rejected on mount/update.
-    shadow_width: i16 => lv_obj_set_style_shadow_width, _lv_style_id_t_LV_STYLE_SHADOW_WIDTH, i32::from;
     /// Shadow color, independent of width and opacity.
     shadow_color: Color => lv_obj_set_style_shadow_color, _lv_style_id_t_LV_STYLE_SHADOW_COLOR, Color::to_raw;
     /// Shadow opacity from transparent (0) to opaque (255).
@@ -138,8 +153,8 @@ properties! {
 }
 
 impl ExtendedStyle {
-    pub(crate) fn validate(self) -> Result<(), UiError> {
-        if self.shadow_width.is_some_and(|v| v < 0) || self.outline_width.is_some_and(|v| v < 0) {
+    pub(crate) fn validate(&self) -> Result<(), UiError> {
+        if self.outline_width.is_some_and(|v| v < 0) {
             return Err(UiError::InvalidProperty);
         }
         for scale in [self.transform_scale_x, self.transform_scale_y]

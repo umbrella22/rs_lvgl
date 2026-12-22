@@ -152,8 +152,8 @@ impl<M: Clone + 'static> Dialog<M> {
                 crate::button(button.text)
                     .key(Key::Id(index as u64))
                     .style(style.outline_width(0))
-                    .state_style(State::FOCUSED, focus)
-                    .state_style(State::FOCUS_KEY, focus)
+                    .state_style(State::FOCUSED, focus.clone())
+                    .state_style(State::FOCUS_KEY, focus.clone())
                     .state_style(State::PRESSED, crate::style().opacity(200))
                     .on_click(button.msg)
             });

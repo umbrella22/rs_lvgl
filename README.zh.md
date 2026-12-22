@@ -1,13 +1,8 @@
 # rs_lvgl
 
-0.9.0 将原生引擎升级至 LVGL 9.6.1，纳入安全修复并更新 Rust 构建工具链。
-直接使用原始字体结构体或代码生成器的项目请参阅[迁移指南](docs/ui-api-migration.md)。
-
-0.8.1 更新了[可选的 EmbedScope 接入示例](examples/embedscope/README.md)，可以检查输入结果和已完成帧的像素。
-
-0.8.0 增加可配置的 RGB888/RGB565 显示缓冲区、渲染模式、无效区域对齐，以及独立的显示与输入周期。
-同时改进 tick 精度、长时间运行的时钟回绕和大绘图缓冲区的堆分配。
-从 0.7.0 升级时请参阅[迁移指南](docs/ui-api-migration.md)。
+当前检出的四个 crate 已统一为 0.13.0，包含 0.10–0.13 的累计改造，尚未发布。
+请使用同一份源码中的各个 crate，并阅读[从 0.9.0 升级的迁移指南](docs/ui-api-migration.md)。
+平台时钟和堆准备好后，先在 UI 线程调用 `rs_lvgl::init()`，再创建显示和控件。
 
 [English](https://github.com/umbrella22/rs_lvgl/blob/main/README.md) · **简体中文**
 
@@ -19,6 +14,12 @@
 开发时用 SDL2 在桌面运行界面，再接入设备的显示与输入驱动。
 
 ![rs_lvgl 组件工作台](https://raw.githubusercontent.com/umbrella22/rs_lvgl/main/docs/images/studio-overview.png)
+
+## 运行长列表示例
+
+`cargo run --locked -p rs_lvgl_ui --example scroll_panel` 使用一万行数据和
+模拟 RGB565 控制器，输出逐帧传输字节数。接入实屏前请阅读
+[同步驱动约定](docs/display.md#hardware-vertical-scrolling)。
 
 ## 运行示例
 
@@ -53,12 +54,12 @@ cargo run -p rs_lvgl_ui --example studio --features showcase
 | [`rs_lvgl_sys`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_sys/README.md) | 原始 LVGL 绑定、原生配置、自定义 C 源码与字体 |
 | [`rs_lvgl_codegen`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_codegen/README.md) | 构建时使用的控件封装生成器 |
 
-在项目中添加 crates.io 依赖：
+假设项目和本仓库位于同一父目录，依赖配置如下。
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.9.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.9.0"
+rs_lvgl = { path = "../lv_binding_rust/rs_lvgl", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = { path = "../lv_binding_rust/rs_lvgl_ui" }
 ```
 
 `rs_lvgl` 和 `rs_lvgl_ui` 支持 `no_std`。在嵌入式设备上使用 UI 层时，
@@ -71,7 +72,7 @@ rs_lvgl_ui = "0.9.0"
 
 `App` 保存应用状态，`view` 用普通函数构建 `View<CounterAction>`，输入通过消息交给 `update` 处理。
 
-下面的示例使用 0.8.0 API。`CounterAction` 是计数器自己的操作枚举，
+`CounterAction` 是计数器自己的操作枚举，
 `type Action = CounterAction` 将它关联到框架；状态保存在 `Counter`，操作逻辑写在 `update` 中。
 `Ui` 负责将变化应用到 LVGL 控件。
 
@@ -114,17 +115,17 @@ impl App for Counter {
 
 ## 组合与表单
 
-0.8.0 提供惰性条件组合、语义事件、组件插槽、`typed::...` 构造和显式表单绑定。
+UI 层提供惰性条件组合、语义事件、组件插槽、`typed::...` 构造和显式表单绑定。
 [组合与表单指南](docs/ui-composition.md)包含类型转换、受控输入和内容复用的写法。
 原有的根模块和 prelude 普通构造函数仍然可用。
 
 ## 选择控件与字体
 
-关闭默认 feature 后，可以按需选择控件和字体：
+精简构建需要在每条直接依赖上关闭默认 feature。其他依赖启用的控件和字体会合并到同一个原生库。
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.9.0"
+path = "../lv_binding_rust/rs_lvgl_ui"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"
@@ -152,7 +153,7 @@ features = [
 
 ## AI 编程助手
 
-仓库提供 `rs-lvgl-ui` 和 `rs-lvgl-native` 两个 skill，对应 rs_lvgl 0.9.0，包含可运行示例和集成说明。
+仓库提供 `rs-lvgl-ui` 和 `rs-lvgl-native` 两个 skill，对应当前源码，包含可运行示例和集成说明。
 安装命令：
 
 ```sh

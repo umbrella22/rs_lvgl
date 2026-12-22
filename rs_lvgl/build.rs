@@ -1,6 +1,4 @@
-use proc_macro2::TokenStream;
-use quote::quote;
-use rs_lvgl_codegen::{CodeGen, Rusty};
+use rs_lvgl_codegen::CodeGen;
 use std::env;
 use std::fs::File;
 use std::io::prelude::*;
@@ -10,21 +8,15 @@ fn main() {
     let out_path = PathBuf::from(env::var("OUT_DIR").unwrap());
     let rs = out_path.join("generated.rs");
 
-    // Generate from the bindings of the rs_lvgl_sys this crate links against.
-    // The build-dependency copy is compiled with its own features and may
-    // have a different widget set (`minimal-config`).
-    println!("cargo:rerun-if-env-changed=DEP_LVGL_BINDINGS");
-    let widgets_impl = match env::var("DEP_LVGL_BINDINGS") {
-        Ok(path) => {
-            println!("cargo:rerun-if-changed={path}");
-            std::fs::read_to_string(&path).expect("read rs_lvgl_sys bindings")
-        }
-        Err(_) => rs_lvgl_sys::_bindgen_raw_src().to_string(),
-    };
+    // Only the linked provider describes the target ABI and selected widgets.
+    let path = env::var("DEP_LVGL_BINDINGS").expect("missing linked LVGL target bindings");
+    println!("cargo:rerun-if-changed={path}");
+    let widgets_impl = std::fs::read_to_string(path).expect("read linked LVGL bindings");
 
     // `lv_use_<widget>` for every optional widget the linked config enables.
-    let enabled = env::var("DEP_LVGL_WIDGETS").unwrap_or_default();
-    let optional = env::var("DEP_LVGL_OPTIONAL_WIDGETS").unwrap_or_default();
+    let enabled = env::var("DEP_LVGL_WIDGETS").expect("missing linked LVGL widget metadata");
+    let optional =
+        env::var("DEP_LVGL_OPTIONAL_WIDGETS").expect("missing linked LVGL widget metadata");
     for name in optional.split(',').filter(|s| !s.is_empty()) {
         let name = name.replace('-', "_");
         println!("cargo:rustc-check-cfg=cfg(lv_use_{name})");
@@ -45,16 +37,16 @@ fn main() {
     }
 
     let codegen = CodeGen::from(&widgets_impl).unwrap();
-    let widgets_impl: Vec<TokenStream> = codegen
-        .get_widgets()
-        .iter()
-        .flat_map(|w| w.code(&()))
-        .collect();
-
-    let code = quote! {
-        #(#widgets_impl)*
-    };
-
+    let (code, omissions) = codegen.generate();
+    let report = out_path.join("omitted-methods.txt");
+    std::fs::write(&report, omissions.join("\n")).expect("write omission report");
+    if !omissions.is_empty() {
+        println!(
+            "cargo:warning={} unsupported LVGL methods listed in {}",
+            omissions.len(),
+            report.display()
+        );
+    }
     let mut file = File::create(rs).unwrap();
     writeln!(
         file,

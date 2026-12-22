@@ -2,8 +2,30 @@
 
 mod controls;
 mod custom;
+#[cfg(any(
+    feature = "widget-scale",
+    feature = "widget-calendar",
+    feature = "widget-chart",
+    feature = "widget-led",
+    feature = "widget-line",
+    feature = "widget-msgbox",
+    feature = "widget-span",
+    feature = "widget-spinner",
+    feature = "widget-table",
+    feature = "widget-arclabel"
+))]
 mod data;
 mod layout;
+#[cfg(any(
+    feature = "widget-image",
+    feature = "widget-imagebutton",
+    feature = "widget-animimage",
+    feature = "widget-canvas",
+    feature = "widget-qrcode",
+    feature = "widget-barcode",
+    feature = "widget-gif",
+    feature = "widget-lottie"
+))]
 mod media;
 
 /// Build a reusable style patch with all properties initially unset.

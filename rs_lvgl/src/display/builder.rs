@@ -217,6 +217,9 @@ impl DisplayBuilder {
         F: FnMut(&FlushInfo) + 'static,
         W: FnMut() + 'static,
     {
+        if !crate::is_initialized() {
+            return Err(DisplayConfigError::Uninitialized);
+        }
         let mut layout = BufferLayout::new(self.width, self.height, self.format, self.stride)?;
         let alignment = InvalidationAlignment::new(
             self.alignment.0,

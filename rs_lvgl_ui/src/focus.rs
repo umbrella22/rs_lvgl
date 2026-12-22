@@ -259,7 +259,13 @@ fn find<M: Clone + 'static>(
     grid: Option<*mut lv_obj_t>,
     out: &mut Vec<(*mut lv_obj_t, Option<*mut lv_obj_t>)>,
 ) {
-    if node.key == key {
+    // A clip borrows the row key for sibling reconciliation only. Its
+    // child remains the application's unique focus target.
+    let matches_key = node.key == key;
+    #[cfg(feature = "components")]
+    let matches_key =
+        matches_key && !matches!(node.interaction.placement, crate::scroll::Placement::Row(_));
+    if matches_key {
         out.push((node.focus_object().as_ptr(), grid));
     }
     #[cfg(feature = "input-gridnav")]

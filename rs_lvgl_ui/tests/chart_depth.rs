@@ -159,6 +159,10 @@ fn native_scatter_copies_xy_and_cursor_coordinates_and_retires_cursor_first() {
         let mut pos = sys::lv_point_t { x: 12, y: 23 };
         sys::lv_chart_set_cursor_pos(chart.0.as_ptr(), cursor, &mut pos);
         pos.x = -1;
+        assert_ne!(
+            pos.x,
+            sys::lv_chart_get_cursor_point(chart.0.as_ptr(), cursor).x
+        );
         assert_eq!(
             sys::lv_chart_get_cursor_point(chart.0.as_ptr(), cursor).x,
             12

@@ -2,10 +2,13 @@
 
 use super::super::Props;
 use super::super::Retained;
+#[cfg(feature = "widget-calendar")]
 use crate::node::CalendarDate;
 use crate::UiError;
+#[cfg(any(feature = "widget-table", feature = "widget-calendar"))]
 use alloc::vec::Vec;
 use core::ptr::NonNull;
+#[cfg(feature = "widget-table")]
 use cstr_core::CString;
 use rs_lvgl_sys::lv_obj_t;
 
@@ -15,6 +18,8 @@ pub(super) fn apply(
     old: Option<&Props>,
     retained: &mut Retained,
 ) -> Result<(), UiError> {
+    #[cfg(not(feature = "widget-calendar"))]
+    let _ = retained;
     match (new, old) {
         #[cfg(feature = "widget-scale")]
         (

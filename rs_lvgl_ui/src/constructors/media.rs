@@ -1,6 +1,6 @@
 //! Constructors for media views.
 
-use crate::node::{ImageSource, Node, WidgetKind, ANIMATION_REPEAT_INFINITE};
+use crate::node::{Node, WidgetKind};
 #[cfg(feature = "widget-barcode")]
 use crate::Barcode;
 #[cfg(feature = "widget-canvas")]
@@ -15,7 +15,7 @@ use crate::View;
 
 /// An image at its original scale.
 #[cfg(feature = "widget-image")]
-pub fn image<M>(source: ImageSource) -> View<M> {
+pub fn image<M>(source: crate::ImageSource) -> View<M> {
     Node::new(WidgetKind::Image {
         source,
         scale: crate::Scale::percent(100),
@@ -24,7 +24,7 @@ pub fn image<M>(source: ImageSource) -> View<M> {
 
 /// An image with an explicit scale factor; zero is rejected during validation.
 #[cfg(feature = "widget-image")]
-pub fn image_scaled<M>(source: ImageSource, scale: crate::Scale) -> View<M> {
+pub fn image_scaled<M>(source: crate::ImageSource, scale: crate::Scale) -> View<M> {
     Node::new(WidgetKind::Image { source, scale })
 }
 
@@ -38,7 +38,7 @@ pub fn image_resource<M>(source: crate::ImageResource) -> View<M> {
 pub fn image_resource_scaled<M>(source: crate::ImageResource, scale: crate::Scale) -> View<M> {
     // SAFETY: the node retains source and transfers it into native retention
     // before its descriptor is discarded, including failure/deletion paths.
-    let raw = unsafe { ImageSource::from_raw(source.as_ptr()) };
+    let raw = unsafe { crate::ImageSource::from_raw(source.as_ptr()) };
     let mut node = Node::new(WidgetKind::Image { source: raw, scale });
     node.image_resource = Some(source);
     node
@@ -47,7 +47,7 @@ pub fn image_resource_scaled<M>(source: crate::ImageResource, scale: crate::Scal
 /// A button drawn with `released`; add a pressed image with
 /// [`View::pressed_image`].
 #[cfg(feature = "widget-imagebutton")]
-pub fn image_button<M>(released: ImageSource) -> View<M> {
+pub fn image_button<M>(released: crate::ImageSource) -> View<M> {
     Node::new(WidgetKind::ImageButton {
         released,
         pressed: None,
@@ -58,13 +58,13 @@ pub fn image_button<M>(released: ImageSource) -> View<M> {
 /// forever unless [`View::repeat`] is set.
 #[cfg(feature = "widget-animimage")]
 pub fn animated_image<M>(
-    frames: impl IntoIterator<Item = ImageSource>,
+    frames: impl IntoIterator<Item = crate::ImageSource>,
     duration_ms: u32,
 ) -> View<M> {
     Node::new(WidgetKind::AnimatedImage {
         frames: frames.into_iter().collect(),
         duration_ms,
-        repeat: ANIMATION_REPEAT_INFINITE,
+        repeat: crate::ANIMATION_REPEAT_INFINITE,
     })
 }
 

@@ -5,6 +5,7 @@ mod chart;
 mod create;
 mod kind;
 mod layout;
+#[cfg(any(feature = "widget-tabview", feature = "widget-tileview"))]
 mod pages;
 mod properties;
 mod props;
@@ -20,6 +21,10 @@ pub(crate) use pages::{set_tabview_active, set_tabview_titles, tabview_pages};
 #[cfg(feature = "widget-tileview")]
 pub(crate) use pages::{set_tileview_active, tileview_is_active, tileview_pages};
 pub(crate) use properties::{apply_props, suppress};
+#[cfg(feature = "components")]
+pub(crate) use props::LabelText;
 pub(crate) use props::{into_props, needs_recreate, retain_static_text, Props};
 pub(crate) use retained::{Parts, Retained};
-pub(crate) use style::{apply_style, apply_style_for_selector, clear_selector_style};
+pub(crate) use style::{
+    apply_style, apply_style_for_selector, apply_style_selector, clear_selector_style,
+};

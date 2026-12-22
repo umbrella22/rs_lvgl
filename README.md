@@ -1,16 +1,8 @@
 # rs_lvgl
 
-Version 0.9.0 updates the vendored engine to LVGL 9.6.1 with security fixes
-and refreshes the Rust build toolchain. See the [migration guide](docs/ui-api-migration.md)
-for raw font descriptors and direct code-generator integrations.
-
-Version 0.8.1 updates the [optional EmbedScope example](examples/embedscope/README.md)
-with input outcomes and completed-frame evidence.
-
-Version 0.8.0 adds configurable RGB888/RGB565 display buffers, render modes,
-invalidation alignment and independent display/input periods. It also improves
-tick precision, long-uptime clock behavior and large draw-buffer allocation.
-See the [migration guide](docs/ui-api-migration.md) when upgrading from 0.7.0.
+This checkout targets 0.13.0. Publication is pending. Use one checkout and follow the [migration guide](docs/ui-api-migration.md).
+After platform clocks and memory are ready, call `rs_lvgl::init()` on the UI
+thread before creating native resources.
 
 **English** · [简体中文](https://github.com/umbrella22/rs_lvgl/blob/main/README.zh.md)
 
@@ -23,6 +15,13 @@ update them through messages. Run your interface on the desktop with SDL2,
 then connect it to your device's display and input drivers.
 
 ![rs_lvgl component studio](https://raw.githubusercontent.com/umbrella22/rs_lvgl/main/docs/images/studio-overview.png)
+
+## Run the scrolling example
+
+`cargo run --locked -p rs_lvgl_ui --example scroll_panel` uses a 10,000-row
+model and prints the transferred bytes for a simulated RGB565 controller.
+The [display guide](docs/display.md#hardware-vertical-scrolling) describes
+the synchronous driver contract.
 
 ## Try the demo
 
@@ -61,12 +60,12 @@ cargo run -p rs_lvgl_ui --example studio --features showcase
 | [`rs_lvgl_sys`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_sys/README.md) | Raw LVGL bindings, native configuration, custom C sources, and fonts |
 | [`rs_lvgl_codegen`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_codegen/README.md) | Widget wrapper generation used by the build |
 
-Add the crates.io dependencies to your project:
+For an application next to this checkout, use these path dependencies.
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.9.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.9.0"
+rs_lvgl = { path = "../lv_binding_rust/rs_lvgl", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = { path = "../lv_binding_rust/rs_lvgl_ui" }
 ```
 
 `rs_lvgl` and `rs_lvgl_ui` support `no_std`. Embedded applications using the UI
@@ -81,7 +80,7 @@ An `App` holds your state. Its `view` builds a `View<CounterAction>` with ordina
 functions; input sends messages
 to `update`. `Ui` applies those changes to the LVGL widgets.
 
-The following screen uses the 0.8.0 API. `CounterAction` is the counter's own
+`CounterAction` is the counter's own
 action enum; `type Action = CounterAction` connects it to the framework.
 State stays in `Counter`, and `update` implements each action.
 
@@ -125,18 +124,19 @@ for layouts, styling, and events.
 
 ## Composition and forms
 
-Version 0.8.0 provides lazy children, semantic events, component slots,
+The UI layer provides lazy children, semantic events, component slots,
 `typed::...` construction and explicit form bindings. The
 [composition guide](docs/ui-composition.md) covers typed conversion, controlled
 input and reusable content. Ordinary root/prelude constructors remain available.
 
 ## Choose widgets and fonts
 
-Disable the default feature set to select the widgets and fonts you need:
+For a small build, disable defaults on each direct dependency. The native
+provider combines the widgets and fonts requested by all consumers.
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.9.0"
+path = "../lv_binding_rust/rs_lvgl_ui"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"
@@ -167,7 +167,7 @@ The guides and GitHub Pages deployment are maintained in [rs_lvgl_website](https
 
 ## AI coding assistants
 
-The included `rs-lvgl-ui` and `rs-lvgl-native` skills target rs_lvgl 0.9.0, with runnable
+The included `rs-lvgl-ui` and `rs-lvgl-native` skills target this checkout, with runnable
 examples and integration guidance for coding assistants. Install them with:
 
 ```sh

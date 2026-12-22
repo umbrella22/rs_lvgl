@@ -1,7 +1,7 @@
 use super::{BufferStatus, Data, InputDriver, InputState};
-use crate::Box;
+use crate::LvResult;
 use crate::Point;
-use crate::{LvError, LvResult};
+use core::ptr::NonNull;
 
 #[derive(Debug, Copy, Clone, Ord, PartialOrd, Eq, PartialEq)]
 pub enum PointerInputData {
@@ -20,48 +20,29 @@ impl PointerInputData {
 }
 
 pub struct Pointer {
-    descriptor: Option<*mut rs_lvgl_sys::lv_indev_t>,
-    user_data_drop: Option<unsafe fn(*mut cty::c_void)>,
+    descriptor: NonNull<rs_lvgl_sys::lv_indev_t>,
 }
 
-impl InputDriver<Pointer> for Pointer {
-    fn register<F>(handler: F, _: &crate::Display) -> LvResult<Self>
+// SAFETY: registration owns the descriptor until this handle is dropped.
+unsafe impl InputDriver<Pointer> for Pointer {
+    fn register<F>(handler: F, display: &crate::Display) -> LvResult<Self>
     where
-        F: Fn() -> BufferStatus,
+        F: Fn() -> BufferStatus + 'static,
     {
-        unsafe {
-            let indev = rs_lvgl_sys::lv_indev_create();
-            if indev.is_null() {
-                return Err(LvError::LvOOMemory);
-            }
-
-            rs_lvgl_sys::lv_indev_set_type(
-                indev,
+        // SAFETY: read_input::<F> borrows exactly the F registered here.
+        let descriptor = unsafe {
+            super::register_reader(
+                handler,
+                display,
                 rs_lvgl_sys::lv_indev_type_t_LV_INDEV_TYPE_POINTER,
-            );
-            rs_lvgl_sys::lv_indev_set_read_cb(indev, Some(read_input::<F>));
-
-            let user_data = Box::<F>::into_raw(Box::new(handler)) as *mut cty::c_void;
-            rs_lvgl_sys::lv_indev_set_user_data(indev, user_data);
-
-            Ok(Self {
-                descriptor: Some(indev),
-                user_data_drop: Some(drop_input_handler::<F>),
-            })
-        }
+                Some(read_input::<F>),
+            )?
+        };
+        Ok(Self { descriptor })
     }
 
     fn get_descriptor(&self) -> Option<*mut rs_lvgl_sys::lv_indev_t> {
-        self.descriptor
-    }
-
-    unsafe fn set_descriptor(&mut self, descriptor: *mut rs_lvgl_sys::lv_indev_t) -> LvResult<()> {
-        if self.descriptor.is_none() {
-            self.descriptor = Some(descriptor);
-        } else {
-            return Err(LvError::AlreadyInUse);
-        }
-        Ok(())
+        Some(self.descriptor.as_ptr())
     }
 }
 
@@ -73,48 +54,36 @@ impl Pointer {
         period: core::time::Duration,
     ) -> Result<(), crate::PeriodError> {
         // SAFETY: the concrete device retains its registered native descriptor.
-        unsafe {
-            crate::display::set_input_period(
-                self.descriptor.unwrap_or(core::ptr::null_mut()),
-                period,
-            )
-        }
+        unsafe { crate::display::set_input_period(self.descriptor.as_ptr(), period) }
     }
 
     pub fn read_period(&self) -> Result<core::time::Duration, crate::PeriodError> {
         // SAFETY: native deletion follows this device's lifetime contract.
-        unsafe { crate::display::input_period(self.descriptor.unwrap_or(core::ptr::null_mut())) }
+        unsafe { crate::display::input_period(self.descriptor.as_ptr()) }
     }
 }
 
 impl Drop for Pointer {
     fn drop(&mut self) {
-        if let Some(indev) = self.descriptor {
-            unsafe {
-                if let Some(drop_user_data) = self.user_data_drop {
-                    let user_data = rs_lvgl_sys::lv_indev_get_user_data(indev);
-                    if !user_data.is_null() {
-                        drop_user_data(user_data);
-                        rs_lvgl_sys::lv_indev_set_user_data(indev, core::ptr::null_mut());
-                    }
-                }
-                rs_lvgl_sys::lv_indev_delete(indev);
-            }
-        }
+        // SAFETY: this is the unique owner of the live device.
+        unsafe { super::retire_device(self.descriptor) };
     }
 }
 
+/// # Safety
+/// LVGL provides a live registered device and writable sample for this call.
 unsafe extern "C" fn read_input<F>(
     indev: *mut rs_lvgl_sys::lv_indev_t,
     data: *mut rs_lvgl_sys::lv_indev_data_t,
 ) where
-    F: Fn() -> BufferStatus,
+    F: Fn() -> BufferStatus + 'static,
 {
     let user_data = unsafe { rs_lvgl_sys::lv_indev_get_user_data(indev) };
     if user_data.is_null() {
         return;
     }
-    let user_closure = &mut *(user_data as *mut F);
+    // SAFETY: even self-removal defers native deletion until after this read.
+    let user_closure = unsafe { &*user_data.cast::<F>() };
     let info = user_closure();
     unsafe {
         (*data).continue_reading = match info {
@@ -154,12 +123,6 @@ unsafe fn fill_pointer_data(data: *mut rs_lvgl_sys::lv_indev_data_t, state: Inpu
             }
             (*data).state = rs_lvgl_sys::lv_indev_state_t_LV_INDEV_STATE_RELEASED;
         }
-    }
-}
-
-unsafe fn drop_input_handler<F>(user_data: *mut cty::c_void) {
-    unsafe {
-        drop(Box::<F>::from_raw(user_data as *mut F));
     }
 }
 

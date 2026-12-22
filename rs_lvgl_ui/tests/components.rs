@@ -244,7 +244,7 @@ fn panel_has_header_actions_and_content() {
     let _guard = lock();
     let mut app = Host::new(|_, theme| {
         Panel::new("Logs")
-            .action(panel::icon_button(theme, symbol::REFRESH, Msg::Open(7)))
+            .header_action(panel::icon_button(theme, symbol::REFRESH, Msg::Open(7)))
             .child(label("line 1"))
             .child(label("line 2"))
             .view(theme)

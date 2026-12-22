@@ -4,11 +4,19 @@ use super::super::Props;
 use super::super::Retained;
 #[cfg(any(feature = "widget-switch", feature = "widget-checkbox"))]
 use super::common::{is_checked, write_checked};
+#[cfg(any(feature = "widget-dropdown", feature = "widget-roller"))]
 use super::suppress;
 use crate::events::HandlerSlot;
 use crate::UiError;
+#[cfg(feature = "widget-buttonmatrix")]
 use alloc::vec::Vec;
 use core::ptr::NonNull;
+#[cfg(any(
+    feature = "widget-checkbox",
+    feature = "widget-dropdown",
+    feature = "widget-roller",
+    feature = "widget-buttonmatrix"
+))]
 use cstr_core::CString;
 use rs_lvgl_sys::lv_obj_t;
 
@@ -19,6 +27,8 @@ pub(super) fn apply<M: Clone + 'static>(
     slot: Option<&HandlerSlot<M>>,
     retained: &mut Retained,
 ) -> Result<(), UiError> {
+    #[cfg(not(feature = "widget-buttonmatrix"))]
+    let _ = retained;
     match (new, old) {
         #[cfg(feature = "widget-switch")]
         (Props::Switch { checked }, _) => {

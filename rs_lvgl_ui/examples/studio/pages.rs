@@ -740,7 +740,7 @@ fn composition(app: &Studio, t: &Theme) -> View<StudioAction> {
             studio_row().children([
                 half(
                     Panel::new("Your workspace")
-                        .action(action_button("Details", StudioAction::Push, t))
+                        .header_action(action_button("Details", StudioAction::Push, t))
                         .child(list)
                         .view(t),
                     268,

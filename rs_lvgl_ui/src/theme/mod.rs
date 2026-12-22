@@ -42,12 +42,15 @@ pub(crate) const STYLE_FLOATING: u32 = 1 << 27;
 pub(crate) const STYLE_JUSTIFY_CONTENT: u32 = 1 << 28;
 pub(crate) const STYLE_ALIGN_ITEMS: u32 = 1 << 29;
 pub(crate) const STYLE_ALIGN_CONTENT: u32 = 1 << 30;
-const STYLE_ALL: u32 = (1 << 31) - 1;
+// Accent buttons explicitly clear the native shadow without allocating extended properties.
+pub(crate) const STYLE_SHADOW_WIDTH: u32 = 1 << 31;
+const STYLE_ALL: u32 = u32::MAX;
 /// Fields fixed by [`Style::plain`]. Inheritable text properties (color,
 /// font, alignment) are left unset so that children inherit them from the
 /// nearest ancestor that sets them, as in LVGL itself.
 const STYLE_ALL_NEUTRAL: u32 = STYLE_ALL
-    & !(STYLE_ARC_COLOR
+    & !(STYLE_SHADOW_WIDTH
+        | STYLE_ARC_COLOR
         | STYLE_ARC_WIDTH
         | STYLE_FG
         | STYLE_FONT
@@ -68,13 +71,15 @@ const STYLE_ALL_NEUTRAL: u32 = STYLE_ALL
 /// font and text alignment stay unset
 /// so they inherit from the parent.
 ///
-/// Styles are immutable values: builder methods return a new value. Assigning
+/// Clone a patch before reuse. Common fields stay inline. The first extended
+/// property allocates shared storage and subsequent writes use copy-on-write.
+/// Builder methods return the modified value. Assigning
 /// a style to a node merges the fields it sets over the node's kind base, so
 /// `Style::title(theme)` changes only the text color and font.
 /// Ordinary views initialize their embedded style automatically; prefer flat
 /// modifiers such as `label("Title").font(theme.title_font).text_color(theme.text)`.
 /// Use [`crate::style()`] for reusable patches and part/state overrides.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Style {
     pub(crate) bg: Color,
     pub(crate) bg_opa: u8,
@@ -82,6 +87,7 @@ pub struct Style {
     pub(crate) border: Color,
     pub(crate) border_width: i16,
     pub(crate) radius: i16,
+    pub(crate) shadow_width: i16,
     pub(crate) pad_left: i16,
     pub(crate) pad_right: i16,
     pub(crate) pad_top: i16,
@@ -111,7 +117,7 @@ pub struct Style {
     pub(crate) flex_track: FlexAlign,
     set: u32,
     pub(crate) transition: Option<crate::StyleTransition>,
-    pub(crate) extended: crate::style_properties::ExtendedStyle,
+    pub(crate) extended: Option<alloc::rc::Rc<crate::style_properties::ExtendedStyle>>,
 }
 
 impl Default for Style {
@@ -124,6 +130,7 @@ impl Default for Style {
             border: Color::rgb(0, 0, 0),
             border_width: 0,
             radius: 0,
+            shadow_width: 0,
             pad_left: 0,
             pad_right: 0,
             pad_top: 0,

@@ -1,5 +1,10 @@
 //! Static image sources and stable native descriptors.
 
+#[cfg(any(
+    feature = "widget-image",
+    feature = "widget-imagebutton",
+    feature = "widget-animimage"
+))]
 use alloc::boxed::Box;
 use core::fmt;
 use cstr_core::CStr;
@@ -85,7 +90,14 @@ impl ImageSource {
             data,
         }
     }
+}
 
+#[cfg(any(
+    feature = "widget-image",
+    feature = "widget-imagebutton",
+    feature = "widget-animimage"
+))]
+impl ImageSource {
     pub(crate) fn is_pixels(self) -> bool {
         matches!(self, Self::Rgb565 { .. } | Self::Rgb888 { .. })
     }

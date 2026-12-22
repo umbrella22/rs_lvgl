@@ -1,6 +1,6 @@
 [package]
 name = "rs_lvgl_codegen"
-version = "0.9.0"
+version = "0.13.0"
 description = "Code generation based on LVGL source code"
 authors = ["Rafael Caricio <crates.lvgl@caric.io>", "Nia Espera <a5b6@riseup.net>"]
 readme = "README.md"
@@ -11,7 +11,6 @@ repository = "https://github.com/umbrella22/rs_lvgl"
 [dependencies]
 regex = "1.11"
 quote = "1.0.37"
-lazy_static = "1.5.0"
 proc-macro2 = "1.0.60"
 Inflector = "0.11.4"
 syn = { version = "3.0", features = ["full"]}

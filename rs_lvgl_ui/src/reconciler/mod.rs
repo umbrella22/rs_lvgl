@@ -42,6 +42,11 @@ pub(crate) struct MountedCustom {
     delete_hook_run: bool,
 }
 
+struct GridDescriptors {
+    _columns: Box<[i32]>,
+    _rows: Box<[i32]>,
+}
+
 pub(crate) struct MountedNode<M: Clone + 'static> {
     pub(crate) obj: NonNull<lv_obj_t>,
     pub(crate) key: Key,
@@ -71,12 +76,11 @@ pub(crate) struct MountedNode<M: Clone + 'static> {
     pub(crate) grid_state: Option<crate::gridnav::GridState>,
     #[cfg(feature = "input-gridnav")]
     pub(crate) grid_child_focusable: Option<bool>,
-    grid_columns: Option<Box<[i32]>>,
-    grid_rows: Option<Box<[i32]>>,
+    grid: Option<Box<GridDescriptors>>,
     retained: widgets::Retained,
     /// Page roots of a tabview or tileview, one per child.
     pages: Option<Vec<NonNull<lv_obj_t>>>,
-    custom: Option<MountedCustom>,
+    custom: Option<Box<MountedCustom>>,
     pub(crate) children: Vec<MountedNode<M>>,
     /// Number of app-level nodes in this subtree, excluding implicit labels.
     pub(crate) count: usize,

@@ -2,9 +2,6 @@
 
 use alloc::{boxed::Box, rc::Rc};
 
-/// Boxed value-changed mapping registered with [`crate::Node::on_value_changed`].
-pub type ValueChangedHandler<M> = Box<dyn FnMut(i32) -> M>;
-
 pub(crate) type ControlHandler<M> = Box<dyn FnMut(crate::events::ControlValue) -> Option<M>>;
 
 /// Boxed event mapping registered with [`crate::Node::on_event`].
@@ -15,19 +12,31 @@ pub type TextChangedHandler<M> = Box<dyn FnMut(&str) -> M>;
 
 pub(crate) type BubbledHandler<M> = Box<dyn FnMut(&crate::InputEvent) -> Option<M>>;
 
-/// Legacy single-handler representation.
-///
-/// Nodes no longer store this enum: each `Node::on_*` builder now sets an
-/// independent handler, so `on_click` and `on_event` can be combined. The type
-/// stays exported for source compatibility and is not read by the runtime.
-#[derive(Default)]
-pub enum Handlers<M> {
-    #[default]
-    None,
-    Click(M),
-    ValueChanged(ValueChangedHandler<M>),
-    TextChanged(TextChangedHandler<M>),
-    Event(EventHandler<M>),
+// Keep a single form callback directly in the descriptor. Only a second
+// independent event needs the full set. Never store M inline on passive nodes.
+pub(crate) enum Pending<M> {
+    Value(ControlHandler<M>),
+    Text(TextChangedHandler<M>),
+    Scroll(Box<dyn FnMut(crate::ScrollOffset) -> M>),
+    Multiple(Box<HandlerSet<M>>),
+}
+
+impl<M> Pending<M> {
+    pub(crate) fn has_text(&self) -> bool {
+        matches!(self, Self::Text(_))
+            || matches!(self, Self::Multiple(h) if h.text_changed.is_some())
+    }
+
+    pub(crate) fn into_set(self) -> HandlerSet<M> {
+        let mut set = HandlerSet::default();
+        match self {
+            Self::Value(f) => set.value_changed = Some(f),
+            Self::Text(f) => set.text_changed = Some(f),
+            Self::Scroll(f) => set.scroll = Some(f),
+            Self::Multiple(h) => return *h,
+        }
+        set
+    }
 }
 
 /// Handlers retained by one mounted node. Every handler is independent.
@@ -72,14 +81,6 @@ impl<M> HandlerSet<M> {
             || self.pointer.is_some()
             || self.long_press.is_some()
             || self.bubbled.is_some()
-    }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        self.click.is_none()
-            && self.value_changed.is_none()
-            && self.text_changed.is_none()
-            && self.event.is_none()
-            && !self.has_input()
     }
 }
 

@@ -22,7 +22,9 @@ impl<M, K> Node<M, K> {
     where
         M: 'static,
     {
-        let handlers = self.handlers.map(map);
+        let handlers = self.handlers.map(|handlers| {
+            super::Pending::Multiple(alloc::boxed::Box::new(handlers.into_set().map(map)))
+        });
         Node {
             marker: core::marker::PhantomData,
             #[cfg(any(feature = "diagnostics", feature = "strict-properties"))]
@@ -38,6 +40,8 @@ impl<M, K> Node<M, K> {
             part_styles: self.part_styles,
             keyboard_id: self.keyboard_id,
             grid_cell: self.grid_cell,
+            #[cfg(feature = "components")]
+            text_rows: self.text_rows,
             children: self
                 .children
                 .into_iter()

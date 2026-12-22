@@ -63,7 +63,7 @@ impl support::Example for Clock {
         true
     }
     fn tick(&self, _: Duration) {
-        update_clock(self).expect("clock fits native tick");
+        update_clock(self);
     }
 }
 fn main() {

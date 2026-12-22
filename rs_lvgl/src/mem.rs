@@ -15,20 +15,18 @@ impl<T> Box<T> {
 
     // The block is uninitialized; the caller initializes it before use as `T`.
     fn allocate() -> NonNull<T> {
-        let size = mem::size_of::<T>();
-        unsafe {
-            let ptr = rs_lvgl_sys::lv_malloc(size as cty::size_t) as *mut T;
-
-            assert_eq!(
-                ptr as usize % mem::align_of::<T>(),
-                0,
-                "Memory address not aligned!"
-            );
-
-            NonNull::new(ptr).unwrap_or_else(|| {
-                panic!("Could not allocate memory {} bytes: {:?}", size, mem_info());
-            })
-        }
+        assert!(
+            crate::is_initialized(),
+            "call rs_lvgl::init() before allocating"
+        );
+        let layout = core::alloc::Layout::new::<T>();
+        NonNull::new(crate::allocator::allocate(layout).cast::<T>()).unwrap_or_else(|| {
+            panic!(
+                "Could not allocate {} bytes: {:?}",
+                layout.size(),
+                mem_info()
+            )
+        })
     }
 
     pub fn into_raw(self) -> *mut T {
@@ -65,7 +63,7 @@ impl<T> Drop for Box<T> {
         unsafe {
             // Drop the owned value before releasing its LVGL allocation.
             core::ptr::drop_in_place(self.0.as_ptr());
-            rs_lvgl_sys::lv_free(self.0.as_ptr() as *mut cty::c_void);
+            crate::allocator::release(self.0.as_ptr().cast());
         }
     }
 }
@@ -191,6 +189,6 @@ mod test {
         let v2 = v1.clone();
 
         assert_eq!(*v1, *v2);
-        assert_ne!(v1.into_raw() as usize, v2.into_raw() as usize);
+        assert_ne!(v1.0, v2.0);
     }
 }

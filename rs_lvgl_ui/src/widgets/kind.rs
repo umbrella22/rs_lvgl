@@ -128,6 +128,8 @@ pub(crate) fn tag(kind: &WidgetKind) -> KindTag {
         #[cfg(feature = "widget-keyboard")]
         WidgetKind::Keyboard { .. } => KindTag::Keyboard,
         WidgetKind::Label { .. } => KindTag::Label,
+        #[cfg(feature = "components")]
+        WidgetKind::SharedLabel { .. } => KindTag::Label,
         WidgetKind::Button { .. } => KindTag::Button,
         #[cfg(feature = "widget-slider")]
         WidgetKind::Slider { .. } | WidgetKind::RangeSlider { .. } => KindTag::Slider,

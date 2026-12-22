@@ -69,6 +69,8 @@ pub(crate) fn apply_props<M: Clone + 'static>(
     slot: Option<&HandlerSlot<M>>,
     retained: &mut Retained,
 ) -> Result<(), UiError> {
+    // Some feature sets have no interactive or pointer-retaining properties.
+    let _ = (&slot, &retained);
     match new {
         Props::Container | Props::Row | Props::Column | Props::Grid { .. } | Props::Custom => {
             Ok(())

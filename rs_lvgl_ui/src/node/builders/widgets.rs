@@ -1,6 +1,7 @@
 //! Widget-specific modifiers and invalid-property recording.
 
-use crate::node::{CalendarDate, ImageSource, Node, RollerMode, WidgetKind};
+use crate::node::{Node, WidgetKind};
+#[cfg(any(feature = "widget-textarea", feature = "widget-msgbox"))]
 use alloc::string::String;
 
 impl<M, K> Node<M, K> {
@@ -91,10 +92,11 @@ impl<M, K> Node<M, K> {
     where
         K: crate::typed::Supports<crate::typed::capability::Label>,
     {
-        if let WidgetKind::Label { text_overflow, .. } = &mut self.kind {
-            *text_overflow = overflow;
-        } else {
-            self.record_invalid_property(crate::Property::TextOverflow);
+        match &mut self.kind {
+            WidgetKind::Label { text_overflow, .. } => *text_overflow = overflow,
+            #[cfg(feature = "components")]
+            WidgetKind::SharedLabel { text_overflow, .. } => *text_overflow = overflow,
+            _ => self.record_invalid_property(crate::Property::TextOverflow),
         }
         self
     }
@@ -166,7 +168,7 @@ impl<M, K> Node<M, K> {
 
     /// Scrolling behavior of a roller. Ignored for other kinds.
     #[cfg(feature = "widget-roller")]
-    pub fn roller_mode(mut self, roller_mode: RollerMode) -> Self
+    pub fn roller_mode(mut self, roller_mode: crate::RollerMode) -> Self
     where
         K: crate::typed::Supports<crate::typed::capability::Roller>,
     {
@@ -297,7 +299,7 @@ impl<M, K> Node<M, K> {
 
     /// The date marked as today. Ignored for other kinds.
     #[cfg(feature = "widget-calendar")]
-    pub fn today(mut self, date: CalendarDate) -> Self
+    pub fn today(mut self, date: crate::CalendarDate) -> Self
     where
         K: crate::typed::Supports<crate::typed::capability::Calendar>,
     {
@@ -311,7 +313,7 @@ impl<M, K> Node<M, K> {
 
     /// Dates drawn highlighted. Ignored for other kinds.
     #[cfg(feature = "widget-calendar")]
-    pub fn highlighted(mut self, dates: impl IntoIterator<Item = CalendarDate>) -> Self
+    pub fn highlighted(mut self, dates: impl IntoIterator<Item = crate::CalendarDate>) -> Self
     where
         K: crate::typed::Supports<crate::typed::capability::Calendar>,
     {
@@ -325,7 +327,7 @@ impl<M, K> Node<M, K> {
 
     /// Image button picture while pressed. Ignored for other kinds.
     #[cfg(feature = "widget-imagebutton")]
-    pub fn pressed_image(mut self, source: ImageSource) -> Self
+    pub fn pressed_image(mut self, source: crate::ImageSource) -> Self
     where
         K: crate::typed::Supports<crate::typed::capability::ImageButton>,
     {

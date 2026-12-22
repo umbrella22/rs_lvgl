@@ -1,7 +1,7 @@
 //! Controlled object flags and lazy handler attachment.
 
 use crate::events::{EventQueue, HandlerSlot};
-use crate::node::HandlerSet;
+use crate::node::Pending;
 use crate::widgets::{self, KindTag};
 use crate::UiError;
 use alloc::rc::Rc;
@@ -69,16 +69,17 @@ pub(super) fn sync_handlers<M: Clone + 'static>(
     slot: &mut Option<NonNull<HandlerSlot<M>>>,
     obj: NonNull<lv_obj_t>,
     tag: KindTag,
-    handlers: HandlerSet<M>,
+    handlers: Option<Pending<M>>,
     queue: &Rc<EventQueue<M>>,
 ) -> Result<(), UiError> {
     match slot {
         Some(existing) => {
             // SAFETY: the slot is owned by the live native object and is
             // released only when that object is deleted.
-            unsafe { existing.as_ref() }.set_handlers(obj, handlers)
+            unsafe { existing.as_ref() }
+                .set_handlers(obj, handlers.map(Pending::into_set).unwrap_or_default())
         }
-        None if handlers.is_empty() => Ok(()),
+        None if handlers.is_none() => Ok(()),
         None => {
             // SAFETY: `obj` is live and has no slot yet. On error the slot is
             // owned by the object's delete callback or already released.
@@ -88,7 +89,7 @@ pub(super) fn sync_handlers<M: Clone + 'static>(
                     queue.clone(),
                     widgets::value_source(tag),
                     widgets::event_inner_target(tag, obj),
-                    handlers,
+                    handlers.unwrap().into_set(),
                 )
             }?;
             *slot = Some(attached);

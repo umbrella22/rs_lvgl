@@ -45,7 +45,7 @@ fn validate_node<M>(
                 diagnostics.emit(DiagnosticEvent::IgnoredProperty(property));
             }
             let local = (|| -> Result<(), (UiError, Property)> {
-                if let Some(offset) = node.interaction.offset {
+                if let Some(offset) = node.interaction.placement.scroll() {
                     let max = rs_lvgl_sys::LV_COORD_MAX as i32;
                     if !(-max..=max).contains(&offset.x) || !(-max..=max).contains(&offset.y) {
                         return Err((UiError::InvalidProperty, Property::Value));
@@ -56,6 +56,10 @@ fn validate_node<M>(
                     .map_err(|e| (e, Property::GridNavigation))?;
                 crate::animation::validate(&node.animations)
                     .map_err(|e| (e, Property::Animation))?;
+                #[cfg(feature = "components")]
+                if node.text_rows.as_ref().is_some_and(|rows| rows.has_nul()) {
+                    return Err((UiError::InvalidProperty, Property::Text));
+                }
                 validate_siblings(&node.children).map_err(|e| (e, Property::Children))?;
                 if node
                     .static_text
@@ -102,7 +106,7 @@ fn validate_node<M>(
 
 fn validation_property<M>(node: &Node<M>) -> crate::Property {
     use crate::Property;
-    if node.handlers.text_changed.is_some() && !is_textarea(&node.kind) {
+    if node.handlers.as_ref().is_some_and(|h| h.has_text()) && !is_textarea(&node.kind) {
         return Property::Text;
     }
     if node.keyboard_id.is_some() && !is_textarea(&node.kind) {
@@ -113,6 +117,8 @@ fn validation_property<M>(node: &Node<M>) -> crate::Property {
     }
     match &node.kind {
         WidgetKind::Label { .. } | WidgetKind::Button { .. } => Property::Text,
+        #[cfg(feature = "components")]
+        WidgetKind::SharedLabel { .. } => Property::Text,
         #[cfg(feature = "widget-textarea")]
         WidgetKind::Textarea { placeholder, .. } if placeholder.as_bytes().contains(&0) => {
             Property::Placeholder
@@ -178,11 +184,13 @@ fn is_container(kind: &WidgetKind) -> bool {
 }
 
 fn validate_style(style: &Style) -> Result<(), UiError> {
-    style.extended.validate()?;
+    if let Some(extended) = &style.extended {
+        extended.validate()?;
+    }
     if let Some(transition) = style.transition {
         transition.validate()?;
     }
-    if style.border_width < 0 || style.radius < 0 {
+    if style.border_width < 0 || style.radius < 0 || style.shadow_width < 0 {
         return Err(UiError::InvalidProperty);
     }
     for size in [

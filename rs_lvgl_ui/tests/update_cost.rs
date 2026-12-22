@@ -177,6 +177,7 @@ fn measurements() {
     );
     drop(probe);
     println!("COST_CONTROL:PASS");
+    rs_lvgl::init();
     let display = rs_lvgl::Display::register::<_, { 64 * 64 }>(64, 64, |_| {}).unwrap();
     let mut ui = Ui::new(&display, Theme::dark()).unwrap();
     let mut app = Page(0);
@@ -269,6 +270,7 @@ fn styled_measurements() {
     );
     let before = begin();
     std::hint::black_box(container::<()>().gap(12).padding(16));
+    std::hint::black_box(Style::accent(&Theme::dark()));
     let construction = end(before);
     assert_eq!(construction, (0, 0, 0, 0), "STYLE_CONSTRUCTION_ALLOCATED");
     println!("STYLE_CONTROL:PASS");
@@ -279,6 +281,7 @@ fn styled_measurements() {
         core::mem::size_of::<rs_lvgl_sys::lv_style_t>()
     );
 
+    rs_lvgl::init();
     let display = rs_lvgl::Display::register::<_, { 64 * 64 }>(64, 64, |_| {}).unwrap();
     let mut ui = Ui::new(&display, Theme::dark()).unwrap();
     let mut app = StyledPage {

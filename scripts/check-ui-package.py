@@ -107,6 +107,12 @@ def main():
     # Retain those diagnostics in the log while parsing only its JSON stdout.
     metadata = json.loads(run("consumer-metadata", ["cargo", "metadata", "--format-version=1", *flags],
                               cwd=consumer, overrides=native_env, capture_stdout=True))
+    # The extracted provider needs runtime libclang, but the optional
+    # formatter can pull in an incompatible syn major on existing locks.
+    generators = {p["id"] for p in metadata["packages"] if p["name"] == "bindgen"}
+    for node in metadata["resolve"]["nodes"]:
+        if node["id"] in generators and "prettyplease" in node["features"]:
+            raise RuntimeError("unpacked provider enabled bindgen's unused prettyplease formatter")
     resolved = {}
     for name in CRATES:
         matches = [p for p in metadata["packages"] if p["name"] == name]

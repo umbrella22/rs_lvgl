@@ -122,7 +122,7 @@ impl<M, K> Node<M, K> {
     /// events, including programmatic ones, still reach on_scroll.
     /// Values outside LVGL's LV_COORD_MIN..=LV_COORD_MAX fail validation.
     pub fn scroll_to(mut self, x: i32, y: i32) -> Self {
-        self.interaction.offset = Some(crate::ScrollOffset { x, y });
+        self.interaction.placement = crate::scroll::Placement::Scroll(crate::ScrollOffset { x, y });
         self
     }
 }

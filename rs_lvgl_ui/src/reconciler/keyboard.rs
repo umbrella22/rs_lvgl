@@ -1,6 +1,7 @@
 //! Resolve keyboard targets and unbind them before native deletion.
 
 use super::{Counters, MountedNode};
+#[cfg(any(feature = "widget-keyboard", feature = "widget-ime-pinyin"))]
 use crate::widgets::Props;
 use alloc::vec::Vec;
 use core::ptr::NonNull;

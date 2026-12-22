@@ -41,6 +41,45 @@ impl ScrollSnap {
     }
 }
 
+// A row clip owns a native y coordinate, never a scroll request.
+// Keep these alternatives in the same space as an optional ScrollOffset.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) enum Placement {
+    #[default]
+    Unset,
+    Scroll(ScrollOffset),
+    #[cfg(feature = "components")]
+    Viewport(ScrollOffset),
+    #[cfg(feature = "components")]
+    Row(i32),
+}
+
+impl Placement {
+    #[cfg(feature = "components")]
+    pub(crate) fn same_role(self, other: Self) -> bool {
+        matches!(self, Self::Row(_)) == matches!(other, Self::Row(_))
+            && matches!(self, Self::Viewport(_)) == matches!(other, Self::Viewport(_))
+    }
+
+    #[cfg(feature = "components")]
+    pub(crate) fn position_row(self, obj: NonNull<rs_lvgl_sys::lv_obj_t>) {
+        if let Self::Row(y) = self {
+            // SAFETY: the clip is live and virtual_list checked the full
+            // extent. The clip's private style never supplies a y override.
+            unsafe { rs_lvgl_sys::lv_obj_set_y(obj.as_ptr(), y) };
+        }
+    }
+
+    pub(crate) fn scroll(self) -> Option<ScrollOffset> {
+        match self {
+            Self::Scroll(offset) => Some(offset),
+            #[cfg(feature = "components")]
+            Self::Viewport(offset) => Some(offset),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Interaction {
     pub event_bubble: Option<bool>,
@@ -51,7 +90,7 @@ pub(crate) struct Interaction {
     pub scrollbar: Option<ScrollbarMode>,
     pub momentum: Option<bool>,
     pub elastic: Option<bool>,
-    pub offset: Option<ScrollOffset>,
+    pub placement: Placement,
 }
 
 impl Interaction {
@@ -75,6 +114,10 @@ impl Interaction {
         apply!(scrollbar, rs_lvgl_sys::lv_obj_set_scrollbar_mode, to_raw);
         apply!(momentum, rs_lvgl_sys::lv_obj_set_scroll_momentum);
         apply!(elastic, rs_lvgl_sys::lv_obj_set_scroll_elastic);
+        #[cfg(feature = "components")]
+        if self.placement != old.placement && matches!(old.placement, Placement::Row(_)) {
+            self.placement.position_row(obj);
+        }
     }
 }
 
@@ -82,11 +125,20 @@ pub(crate) fn apply_offsets<M: Clone + 'static>(node: &MountedNode<M>) {
     for child in &node.children {
         apply_offsets(child);
     }
-    if let Some(offset) = node.interaction.offset {
+    if let Some(offset) = node.interaction.placement.scroll() {
         // SAFETY: the full subtree is mounted. LVGL resolves layout before
         // applying an absolute offset, constrained by actual content bounds.
         unsafe {
             rs_lvgl_sys::lv_obj_update_layout(node.obj.as_ptr());
+            // Replaying a native scroll event with scroll_to would cancel
+            // LVGL's running momentum animation, even at the same offset.
+            #[cfg(feature = "components")]
+            if matches!(node.interaction.placement, Placement::Viewport(_))
+                && rs_lvgl_sys::lv_obj_get_scroll_y(node.obj.as_ptr()) == offset.y
+                && rs_lvgl_sys::lv_obj_get_scroll_x(node.obj.as_ptr()) == offset.x
+            {
+                return;
+            }
             rs_lvgl_sys::lv_obj_scroll_to(node.obj.as_ptr(), offset.x, offset.y, false);
         }
     }

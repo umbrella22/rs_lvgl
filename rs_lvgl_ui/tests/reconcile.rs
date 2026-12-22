@@ -122,6 +122,54 @@ fn keyed_list_reorder_moves_two_objects() {
 }
 
 #[test]
+fn keyed_list_permutations_preserve_native_order_and_identity() {
+    let _guard = lock();
+    let display = init();
+    let mut ui = Ui::new(&display, common::theme()).unwrap();
+    let mut app = list_app();
+    app.items.truncate(5);
+    ui.mount(&app).unwrap();
+    let root = app_root();
+    let original = [0, 1, 2, 3, 4].map(|i| child(root, i));
+
+    // Each permutation starts in the original order. The first regression
+    // moves one sibling before a retained node and another to the end.
+    for rank in 0..120 {
+        let mut remaining = vec![0, 1, 2, 3, 4];
+        let mut code = rank;
+        let order = [24, 6, 2, 1, 1].map(|factor| {
+            let next = remaining.remove(code / factor);
+            code %= factor;
+            next
+        });
+        let moves = ui.stats().moved_nodes;
+        app.items = order.map(|i| (i as u64, i as u32)).to_vec();
+        ui.update(&app).unwrap();
+        let actual = [0, 1, 2, 3, 4].map(|i| child(root, i));
+        assert_eq!(actual, order.map(|i| original[i]), "order {order:?}");
+
+        // Independent quadratic oracle for the minimum number of moves.
+        let mut lengths = [1; 5];
+        for i in 0..5 {
+            for j in 0..i {
+                if order[j] < order[i] {
+                    lengths[i] = lengths[i].max(lengths[j] + 1);
+                }
+            }
+        }
+        assert_eq!(
+            ui.stats().moved_nodes - moves,
+            5 - lengths.into_iter().max().unwrap()
+        );
+        app.items.sort_unstable();
+        ui.update(&app).unwrap();
+        assert_eq!([0, 1, 2, 3, 4].map(|i| child(root, i)), original);
+    }
+    assert_eq!(ui.stats().created_nodes, 6);
+    assert_eq!(ui.stats().deleted_nodes, 0);
+}
+
+#[test]
 fn keyed_list_append_and_remove_touch_only_affected_nodes() {
     let _guard = lock();
     let display = init();
@@ -478,9 +526,12 @@ fn styled_nodes_keep_class_defaults_when_unset() {
 }
 
 #[test]
-fn style_is_copyable_and_theme_helpers_resolve_tokens() {
+fn style_clones_isolate_extended_properties_and_resolve_tokens() {
     let theme = Theme::dark();
-    let style = Style::title(&theme);
+    let style = Style::title(&theme).shadow_width(3);
+    let different = style.clone().shadow_width(0);
+    assert_ne!(different, style);
+    assert_eq!(style, Style::title(&theme).shadow_width(3));
     assert_eq!(style.text_color_value(), theme.text);
     assert_eq!(style.text_font(), theme.title_font);
 }
@@ -1434,7 +1485,7 @@ fn grid_with_input_children_content_height() {
                             .grid_cell(0, 0, 1, 1)
                             .style(Style::default().gap(4))
                             .child(label("Gender"))
-                            .child(dropdown(["Male", "Female"], 0).style(input)),
+                            .child(dropdown(["Male", "Female"], 0).style(input.clone())),
                     )
                     .child(
                         column([])

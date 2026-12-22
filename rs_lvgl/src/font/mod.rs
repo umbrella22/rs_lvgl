@@ -15,6 +15,7 @@
 //! use rs_lvgl::style::Style;
 //!
 //! fn main() {
+//!     rs_lvgl::init();
 //!     let mut my_style = Style::default();
 //!     my_style.set_text_font(Font::montserrat_48());
 //!     // Use the style
@@ -31,6 +32,7 @@
 //! use rs_lvgl::font::Font;
 //! use rs_lvgl::style::Style;
 //!
+//! rs_lvgl::init();
 //! let montserrat_14 = unsafe {
 //!     Font::new_raw(rs_lvgl_sys::lv_font_montserrat_14)
 //! };

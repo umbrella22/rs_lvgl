@@ -1,6 +1,8 @@
 //! Shared native text and checked-state operations.
 
+#[cfg(any(feature = "widget-switch", feature = "widget-checkbox"))]
 use super::suppress;
+#[cfg(any(feature = "widget-switch", feature = "widget-checkbox"))]
 use crate::events::HandlerSlot;
 use core::ptr::NonNull;
 use cstr_core::CString;

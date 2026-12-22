@@ -8,9 +8,10 @@ description: Build or modify declarative Rust screens with rs_lvgl_ui, including
 ## Locate the API
 
 Identify the application's Cargo dependency and the actual source checkout. This
-skill targets rs_lvgl_ui 0.9.0, layered over LVGL 9.6.1. For an older release,
-use the skill from its matching tag. Do not insert 0.9.0 names into an application
-consuming an older API.
+skill targets the development checkout with LVGL 9.6.1. For a published release,
+use the skill from its matching tag. Initialize native resources on one UI thread
+after calling `rs_lvgl::init()`.
+
 Read the resolved manifests and relevant APIs before assuming a symbol or feature
 exists. Other LVGL wrappers have different APIs. In this source repository, the main
 entry points are `rs_lvgl_ui/src/{constructors,app,node,theme}/mod.rs`,
@@ -62,7 +63,7 @@ a memory display does not provide a visible simulator or board driver.
 
 ## Composition and forms
 
-Version 0.9.0 includes lazy children, semantic callbacks, component slots, typed
+The UI includes lazy children, semantic callbacks, component slots, typed
 construction and explicit bindings. The [runnable form](references/form.rs)
 preserves those composition contracts in this checkout. Resolve the actual source
 and declared widget features before choosing API names.
@@ -101,7 +102,7 @@ still have costs; measure Rust and LVGL separately for memory claims.
 The [runnable depth recipe](references/capability-depth.rs) uses the current
 breaking API. Enable widget-slider/textarea/chart/arc and alloc for this recipe;
 it also depends directly on matching rs_lvgl and rs_lvgl_sys for native readback.
-Use the matching 0.9.0 packages in a registry consumer.
+Use matching path dependencies for the development checkout.
 
 - Flex uses independent `.flex_wrap(bool)` and `.flex_reverse(bool)`; keys and
   descriptor child order are preserved. Reserve inner padding at both slider thumbs.
@@ -145,7 +146,7 @@ and Container/ProgressBar/MessageBox/AnimatedImage markers. Use ScrollDirection
 and scroll_direction with HORIZONTAL/VERTICAL; TextOverflow with Ellipsis and
 ScrollLoop; Align::TopCenter/BottomCenter/CenterLeft/CenterRight. Old names have
 no aliases in this source. The included [clarity example](references/api-clarity.rs)
-compiles the 0.9.0 API.
+compiles against this checkout.
 
 Use Scale::percent(50) and Angle::degrees(90) for transforms and image scale.
 Scale::ratio(n, d) is checked and rounds to native 1/256, ties upward;
@@ -190,8 +191,9 @@ wins, including zero/false. Unset fields keep prior values or inheritance.
 for translucency. Style property getters use a `_value` suffix.
 Theme presets copy tokens; `Ui::set_theme` requests a new view on the next
 mount/update/drain. A cached old patch is not a live theme binding.
-Flat setters update the embedded style without per-property heap allocations;
-children, owned text and reconciliation can still allocate.
+Clone style patches before reuse. Common properties update the inline style.
+Extended properties use one optional copy-on-write allocation. The first
+handler allocates a set. Closures, owned text and child lists can also allocate.
 Use `.state_style(State::PRESSED, style().opacity(200))`, `FOCUSED` and `FOCUS_KEY` for interaction
 feedback. Leave enough parent padding for an outer outline to avoid clipping.
 Each nested form container needs its own inner space: native slider knobs draw

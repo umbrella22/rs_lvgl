@@ -1,6 +1,6 @@
 //! Constructors for controls views.
 
-use crate::node::{Node, RollerMode, TextOverflow, WidgetKind};
+use crate::node::{Node, TextOverflow, WidgetKind};
 use crate::View;
 #[cfg(feature = "widget-ime-pinyin")]
 use crate::{Font, Size, Style};
@@ -107,14 +107,14 @@ pub fn keyboard<M>(target: u64) -> View<M> {
 /// A roller (scrolling option picker).
 ///
 /// `selected` is controlled; `on_value_changed` receives the selected
-/// index. Defaults to three visible rows and [`RollerMode::Normal`].
+/// index. Defaults to three visible rows and [`crate::RollerMode::Normal`].
 #[cfg(feature = "widget-roller")]
 pub fn roller<M>(options: impl IntoIterator<Item = impl Into<String>>, selected: u32) -> View<M> {
     Node::new(WidgetKind::Roller {
         options: options.into_iter().map(Into::into).collect(),
         selected,
         visible_rows: 3,
-        mode: RollerMode::Normal,
+        mode: crate::RollerMode::Normal,
     })
 }
 

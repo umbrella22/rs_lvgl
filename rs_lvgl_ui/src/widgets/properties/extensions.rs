@@ -11,7 +11,7 @@ pub(super) fn apply(
     obj: NonNull<lv_obj_t>,
     new: &Props,
     old: Option<&Props>,
-    parts: Parts,
+    _parts: Parts,
     retained: &mut Retained,
 ) -> Result<(), UiError> {
     match (new, old) {
@@ -21,7 +21,7 @@ pub(super) fn apply(
             // this private container; LVGL propagates its font to candidates.
             unsafe {
                 rs_lvgl_sys::lv_obj_set_style_text_font(
-                    parts.ime.expect("IME part").as_ptr(),
+                    _parts.ime.expect("IME part").as_ptr(),
                     font.0,
                     0,
                 );

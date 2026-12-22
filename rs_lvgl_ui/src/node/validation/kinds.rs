@@ -1,11 +1,9 @@
 //! Widget capability and native representation validation.
 
 use super::{is_container, is_textarea};
-use crate::node::{
-    GridTrack, ImageSource, Node, WidgetKind, ANIMATED_IMAGE_MAX_FRAMES, SPINBOX_MAX_DIGITS,
-    TABLE_MAX_CELLS_PER_AXIS,
-};
+use crate::node::{GridTrack, Node, WidgetKind};
 use crate::UiError;
+#[cfg(any(feature = "widget-buttonmatrix", feature = "widget-table"))]
 use alloc::vec::Vec;
 
 #[cfg(any(
@@ -22,7 +20,7 @@ fn validate_range(min: i32, max: i32, value: i32) -> Result<(), UiError> {
 }
 
 pub(super) fn validate_kind<M>(node: &Node<M>) -> Result<(), UiError> {
-    if node.handlers.text_changed.is_some() && !is_textarea(&node.kind) {
+    if node.handlers.as_ref().is_some_and(|h| h.has_text()) && !is_textarea(&node.kind) {
         return Err(UiError::InvalidProperty);
     }
     let container = is_container(&node.kind);
@@ -78,6 +76,12 @@ pub(super) fn validate_kind<M>(node: &Node<M>) -> Result<(), UiError> {
                 return Err(UiError::InvalidProperty);
             }
             if tabs.iter().any(|tab| tab.as_bytes().contains(&0)) {
+                return Err(UiError::InvalidProperty);
+            }
+        }
+        #[cfg(feature = "components")]
+        WidgetKind::SharedLabel { text, .. } => {
+            if text.as_bytes().contains(&0) {
                 return Err(UiError::InvalidProperty);
             }
         }
@@ -165,7 +169,7 @@ pub(super) fn validate_kind<M>(node: &Node<M>) -> Result<(), UiError> {
         } => {
             validate_range(*min, *max, *value)?;
             if *digit_count == 0
-                || *digit_count > SPINBOX_MAX_DIGITS
+                || *digit_count > crate::node::SPINBOX_MAX_DIGITS
                 || *decimal_pos >= *digit_count
             {
                 return Err(UiError::InvalidProperty);
@@ -224,8 +228,8 @@ pub(super) fn validate_kind<M>(node: &Node<M>) -> Result<(), UiError> {
             let columns = cells.first().map(Vec::len).unwrap_or(0);
             if cells.is_empty()
                 || columns == 0
-                || cells.len() > TABLE_MAX_CELLS_PER_AXIS
-                || columns > TABLE_MAX_CELLS_PER_AXIS
+                || cells.len() > crate::node::TABLE_MAX_CELLS_PER_AXIS
+                || columns > crate::node::TABLE_MAX_CELLS_PER_AXIS
                 || cells.iter().any(|row| row.len() != columns)
                 || column_widths.len() > columns
                 || column_widths.iter().any(|width| *width < 0)
@@ -304,7 +308,10 @@ pub(super) fn validate_kind<M>(node: &Node<M>) -> Result<(), UiError> {
             duration_ms,
             repeat: _,
         } => {
-            if frames.is_empty() || frames.len() > ANIMATED_IMAGE_MAX_FRAMES || *duration_ms == 0 {
+            if frames.is_empty()
+                || frames.len() > crate::node::ANIMATED_IMAGE_MAX_FRAMES
+                || *duration_ms == 0
+            {
                 return Err(UiError::InvalidProperty);
             }
             for frame in frames {
@@ -331,7 +338,7 @@ pub(super) fn validate_kind<M>(node: &Node<M>) -> Result<(), UiError> {
             // `crate::raw` owns its native callbacks; lifecycle widgets may use
             // the typed handler because the reconciler registers it on the
             // custom root object.
-            if !custom.is_lifecycle() && !node.handlers.is_empty() {
+            if !custom.is_lifecycle() && node.handlers.is_some() {
                 return Err(UiError::InvalidProperty);
             }
         }
@@ -339,11 +346,22 @@ pub(super) fn validate_kind<M>(node: &Node<M>) -> Result<(), UiError> {
     Ok(())
 }
 
-fn validate_image_source(source: &ImageSource) -> Result<(), UiError> {
+#[cfg(any(
+    feature = "widget-image",
+    feature = "widget-imagebutton",
+    feature = "widget-animimage"
+))]
+fn validate_image_source(source: &crate::node::ImageSource) -> Result<(), UiError> {
     match source {
-        ImageSource::Raw(raw) if raw.as_ptr().is_null() => Err(UiError::InvalidProperty),
+        crate::node::ImageSource::Raw(raw) if raw.as_ptr().is_null() => {
+            Err(UiError::InvalidProperty)
+        }
         source if source.is_pixels() => {
-            if source.valid_pixels() { Ok(()) } else { Err(UiError::InvalidProperty) }
+            if source.valid_pixels() {
+                Ok(())
+            } else {
+                Err(UiError::InvalidProperty)
+            }
         }
         _ => Ok(()),
     }

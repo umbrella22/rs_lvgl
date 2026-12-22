@@ -5,6 +5,8 @@
 //   SHA256 5ceff62b9d773b9c7b6e4f5ff062433c38283a5cc902ebff31dcc8ff19d9d7b8
 //   from https://github.com/lvgl/lvgl/archive/refs/tags/v9.6.1.tar.gz;
 //   trimmed to retained root files + src/ + include/ + widgets demo)
+//   Local ThorVG overlay: tvgCompressor.cpp uses lv_free for its lv_malloc
+//   buffers (growth and destruction), including non-system LVGL allocators.
 // Vendored config: vendor/include-9.6/lv_conf.h (derived from upstream
 //   lv_conf_template.h with LV_USE_SNAPSHOT=1)
 //
@@ -76,7 +78,7 @@ fn main() {
         None
     };
 
-    // Widget and font selection (`minimal-config`, `widget-*`, `font-*`
+    // Widget and font selection (`widget-*`, `font-*`
     // features). Any change to the vendored config is written to a patched
     // copy that precedes the vendored directory on the include path.
     let base_conf =
@@ -86,13 +88,7 @@ fn main() {
         conf = patch_lv_conf_for_sdl(&conf);
     }
     let demo_widgets = env::var("CARGO_FEATURE_LV_DEMO_WIDGETS").is_ok();
-    let mut selection = ConfigSelection::from_env(|name| env::var(name).is_ok());
-    if demo_widgets && selection.minimal && inputs.config.is_none() {
-        println!(
-            "cargo:warning=rs_lvgl_sys: `lv-demo-widgets` needs the full widget set; ignoring `minimal-config`"
-        );
-        selection.minimal = false;
-    }
+    let selection = ConfigSelection::from_env(|name| env::var(name).is_ok());
     let conf = if let Some(config) = &inputs.config {
         // Preprocess the original header in place so its quoted includes keep
         // their original meaning. Never patch an application's configuration.
@@ -385,9 +381,7 @@ fn main() {
     }
 
     std::fs::write(out_path.join("bindings.rs"), bindings).expect("Can't write bindings!");
-    // Dependents that generate code from the bindings must read this file:
-    // a build-dependency on rs_lvgl_sys is compiled with its own features and
-    // may see a different widget set.
+    // Project the exact target bindings to direct dependents.
     println!("cargo:bindings={}", out_path.join("bindings.rs").display());
 }
 
@@ -434,7 +428,7 @@ fn validate_application_config(
     Ok(())
 }
 
-/// An LVGL widget that the `minimal-config` feature can leave out.
+/// A widget outside the core preset.
 struct OptionalWidget {
     /// Cargo feature suffix: `widget-<feature>`.
     feature: &'static str,
@@ -517,12 +511,11 @@ const OPTIONAL_FLAGS: &[(&str, &str)] = &[
 
 /// Requested widgets and fonts.
 ///
-/// Without `minimal`, the vendored settings are kept and the features only
-/// add to them. With `minimal`, every optional widget and font is off unless
-/// its feature (or a widget that requires it) is enabled.
+/// Positive presets are applied only to the bundled header.
 #[derive(Default)]
 struct ConfigSelection {
-    minimal: bool,
+    vendored_widgets: bool,
+    vendored_fonts: bool,
     widgets: BTreeSet<&'static str>,
     fonts: BTreeSet<u32>,
     flags: BTreeSet<&'static str>,
@@ -537,7 +530,8 @@ impl ConfigSelection {
             ))
         };
         Self {
-            minimal: feature("minimal-config"),
+            vendored_widgets: feature("widgets-vendored"),
+            vendored_fonts: feature("fonts-vendored"),
             flags: OPTIONAL_FLAGS
                 .iter()
                 .filter(|(name, _)| feature(name))
@@ -581,7 +575,7 @@ fn patch_lv_conf_for_selection(base: &str, selection: &ConfigSelection) -> Strin
                 widget_name(w)
             )
         });
-        if selection.widgets.contains(w.feature) || (current && !selection.minimal) {
+        if selection.widgets.contains(w.feature) || (current && selection.vendored_widgets) {
             enabled.insert(w.feature);
         }
     }
@@ -606,7 +600,7 @@ fn patch_lv_conf_for_selection(base: &str, selection: &ConfigSelection) -> Strin
                 font_name(size)
             )
         });
-        if selection.fonts.contains(&size) || (current && !selection.minimal) {
+        if selection.fonts.contains(&size) || (current && selection.vendored_fonts) {
             fonts.insert(size);
         }
     }
@@ -628,8 +622,7 @@ fn patch_lv_conf_for_selection(base: &str, selection: &ConfigSelection) -> Strin
         let replacement = if let Some((feature, name)) = flag {
             Some((
                 (*name).to_string(),
-                selection.flags.contains(feature)
-                    || (!selection.minimal && conf_value(base, name) == Some(true)),
+                selection.flags.contains(feature) || conf_value(base, name) == Some(true),
             ))
         } else if enabled.contains("lottie")
             && [

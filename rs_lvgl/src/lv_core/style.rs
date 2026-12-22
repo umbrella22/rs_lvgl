@@ -10,9 +10,17 @@ pub enum Themes {
     Pretty,
 }
 
-#[derive(Clone)]
 pub struct Style {
+    font: Option<Font>,
     pub(crate) raw: Box<rs_lvgl_sys::lv_style_t>,
+}
+
+impl Drop for Style {
+    fn drop(&mut self) {
+        // SAFETY: only static styles may be retained by safe object methods.
+        // This instance uniquely owns its native property arrays.
+        unsafe { rs_lvgl_sys::lv_style_reset(self.raw.as_mut()) };
+    }
 }
 
 impl Debug for Style {
@@ -30,7 +38,7 @@ impl Default for Style {
             rs_lvgl_sys::lv_style_init(style.as_mut_ptr());
             Box::new(style.assume_init())
         };
-        Self { raw }
+        Self { raw, font: None }
     }
 }
 
@@ -155,14 +163,11 @@ pub struct CoordDesc<const N: usize> {
 
 #[cfg(lv_use_grid)]
 impl<const N: usize> CoordDesc<N> {
-    pub unsafe fn from_values(values: [i32; N], is_grid: bool) -> Self {
+    /// A static grid track list always includes LVGL's grid terminator.
+    pub const fn grid(values: [i32; N]) -> Self {
         Self {
             inner: values,
-            tail: if is_grid {
-                rs_lvgl_sys::LV_GRID_TEMPLATE_LAST as i32
-            } else {
-                0
-            },
+            tail: rs_lvgl_sys::LV_GRID_TEMPLATE_LAST as i32,
         }
     }
 
@@ -213,7 +218,7 @@ macro_rules! gen_lv_style_generic {
     ($func_name:ident,$vty:ty) => {
         paste! {
             #[inline]
-            pub fn $func_name<const N: usize>(&mut self, value: &$vty<N>) {
+            pub fn $func_name<const N: usize>(&mut self, value: &'static $vty<N>) {
                 unsafe {
                     rs_lvgl_sys::[<lv_style_ $func_name>](
                         self.raw.as_mut(),
@@ -315,7 +320,11 @@ impl Style {
     gen_lv_style!(set_text_align, TextAlign);
     gen_lv_style!(set_text_color, Color);
     gen_lv_style!(set_text_decor, u8);
-    gen_lv_style!(set_text_font, Font);
+    pub fn set_text_font(&mut self, value: Font) {
+        // SAFETY: the owned boxed font keeps its address until replaced or reset.
+        unsafe { rs_lvgl_sys::lv_style_set_text_font(self.raw.as_mut(), value.as_ptr()) };
+        self.font = Some(value);
+    }
     gen_lv_style!(set_text_letter_space, i32);
     gen_lv_style!(set_text_line_space, i32);
     gen_lv_style!(set_text_opa, Opacity);

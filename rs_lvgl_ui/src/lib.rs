@@ -62,8 +62,7 @@
 //! LVGL instance and a [`rs_lvgl::Display`], calls [`Ui::timer_handler`] at its
 //! chosen cadence, calls [`Ui::drain`] when input or external events arrive,
 //! and calls [`Ui::tick`] from the render loop to advance custom widgets.
-//! Target builds that cannot use the `ctor`-based auto-initialization
-//! enable the `no-autoinit` feature and call `rs_lvgl::init()` themselves.
+//! Call `rs_lvgl::init()` after the platform is ready and before creating a display.
 //!
 //! `Ui<M>` is neither `Send` nor `Sync`:
 //!
@@ -81,12 +80,6 @@
 
 #![cfg_attr(not(test), no_std)]
 #![deny(unsafe_op_in_unsafe_fn)]
-// Helpers shared by several widgets become unused when only some of them are
-// enabled; the full widget set keeps every lint.
-#![cfg_attr(
-    not(feature = "widgets-all"),
-    allow(dead_code, unused_imports, unused_variables, unused_unsafe)
-)]
 
 extern crate alloc;
 
@@ -97,6 +90,12 @@ mod constructors;
 pub use constructors::*;
 #[cfg(feature = "components")]
 pub mod components;
+#[cfg(feature = "components")]
+pub use components::retained_scroll::{
+    PanelError, PanelScroll, RetainedScroll, ScrollDamage, ScrollPanel,
+};
+#[cfg(feature = "components")]
+pub use components::virtual_list::{virtual_list, virtual_text_list, TextListCache, VirtualList};
 mod custom;
 #[cfg(feature = "widget-chart")]
 mod chart;
@@ -125,7 +124,7 @@ pub use diagnostics::{DiagnosticEvent, DiagnosticSink, DiagnosticStage, Diagnost
 pub use metrics::{update_metrics, UpdateMetrics};
 #[cfg(feature = "widget-image")]
 pub use resources::ImageResource;
-pub use resources::{resource_support, FontResource, ResourceError, ResourceSupport};
+pub use resources::{resource_support, FontResource, GlyphLoading, ResourceError, ResourceSupport};
 #[cfg(feature = "diagnostics")]
 pub use widgets::KindTag as WidgetType;
 #[cfg(feature = "input-keypad")]
@@ -139,6 +138,12 @@ mod extensions;
 mod node;
 mod reconciler;
 mod scroll;
+#[cfg(any(
+    feature = "widget-qrcode",
+    feature = "widget-barcode",
+    feature = "widget-gif",
+    feature = "widget-lottie"
+))]
 pub use extensions::*;
 mod graphics;
 pub use graphics::Snapshot;
@@ -157,11 +162,10 @@ pub use custom::{CustomObject, CustomWidget, CustomWidgetKind};
 pub use events::{Event, GestureDirection, InputEvent, PointerEvent, ScrollOffset};
 pub use events::{PostOutcome, QueueOverflow, QueuePolicy, QueueStats};
 pub use node::{
-    table_cell, Align, CalendarDate, Color, EventHandler, FlexAlign, Font,
-    GridAlign, GridCell, GridTrack, Handlers, ImageSource, ItemAlign, Key, NativePart, Node,
-    RawImage, RollerMode, ScrollDirection, Size, Span, State, TableCell, TextAlign,
-    TextChangedHandler, TextOverflow, Tile, ValueChangedHandler, WidgetKind,
-    ANIMATED_IMAGE_MAX_FRAMES, ANIMATION_REPEAT_INFINITE, SPINBOX_MAX_DIGITS,
+    table_cell, Align, CalendarDate, Color, EventHandler, FlexAlign, Font, GridAlign, GridCell,
+    GridTrack, ImageSource, ItemAlign, Key, NativePart, Node, RawImage, RollerMode,
+    ScrollDirection, Size, Span, State, TableCell, TextAlign, TextChangedHandler, TextOverflow,
+    Tile, WidgetKind, ANIMATED_IMAGE_MAX_FRAMES, ANIMATION_REPEAT_INFINITE, SPINBOX_MAX_DIGITS,
     TABLE_MAX_CELLS_PER_AXIS,
 };
 pub use scroll::{ScrollSnap, ScrollbarMode};

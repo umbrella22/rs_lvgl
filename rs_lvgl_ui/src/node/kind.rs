@@ -1,8 +1,8 @@
 //! Typed widget descriptions and feature-gated properties.
 
-use super::{
-    CalendarDate, Color, Font, GridTrack, ImageSource, RollerMode, Span, TextOverflow, Tile,
-};
+#[cfg(feature = "widget-ime-pinyin")]
+use super::Font;
+use super::{GridTrack, TextOverflow};
 use crate::custom::CustomWidgetKind;
 use alloc::{string::String, vec::Vec};
 
@@ -55,6 +55,12 @@ pub enum WidgetKind {
         text: String,
         text_overflow: TextOverflow,
     },
+    /// A label whose text is retained by the virtual text window.
+    #[cfg(feature = "components")]
+    SharedLabel {
+        text: alloc::rc::Rc<str>,
+        text_overflow: TextOverflow,
+    },
     Button {
         text: String,
     },
@@ -82,7 +88,7 @@ pub enum WidgetKind {
     },
     #[cfg(feature = "widget-image")]
     Image {
-        source: ImageSource,
+        source: crate::ImageSource,
         /// LVGL zoom factor: 256 is 100%.
         scale: crate::Scale,
     },
@@ -132,7 +138,7 @@ pub enum WidgetKind {
         options: Vec<String>,
         selected: u32,
         visible_rows: u32,
-        mode: RollerMode,
+        mode: crate::RollerMode,
     },
     /// A numeric field. `value` is an integer; `decimal_pos` only places the
     /// decimal separator when displaying it.
@@ -154,7 +160,7 @@ pub enum WidgetKind {
     /// A light-emitting diode indicator.
     #[cfg(feature = "widget-led")]
     Led {
-        color: Color,
+        color: crate::Color,
         brightness: u8,
     },
     /// A polyline through `points`, in pixels relative to the widget.
@@ -178,7 +184,7 @@ pub enum WidgetKind {
     /// one per entry in `tiles`.
     #[cfg(feature = "widget-tileview")]
     Tileview {
-        tiles: Vec<Tile>,
+        tiles: Vec<crate::Tile>,
         active: u32,
     },
     /// An inline message box: an optional title, a text, optional footer
@@ -194,24 +200,24 @@ pub enum WidgetKind {
     Calendar {
         year: u16,
         month: u8,
-        today: Option<CalendarDate>,
-        highlighted: Vec<CalendarDate>,
+        today: Option<crate::CalendarDate>,
+        highlighted: Vec<crate::CalendarDate>,
     },
     /// Rich text made of individually styled spans.
     #[cfg(feature = "widget-span")]
     Spans {
-        spans: Vec<Span>,
+        spans: Vec<crate::Span>,
     },
     /// A button drawn from images.
     #[cfg(feature = "widget-imagebutton")]
     ImageButton {
-        released: ImageSource,
-        pressed: Option<ImageSource>,
+        released: crate::ImageSource,
+        pressed: Option<crate::ImageSource>,
     },
     /// An image that cycles through `frames`.
     #[cfg(feature = "widget-animimage")]
     AnimatedImage {
-        frames: Vec<ImageSource>,
+        frames: Vec<crate::ImageSource>,
         duration_ms: u32,
         repeat: u32,
     },

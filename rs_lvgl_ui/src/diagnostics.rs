@@ -71,6 +71,7 @@ pub enum DiagnosticEvent {
         property: Property,
         stage: DiagnosticStage,
     },
+    #[cfg(feature = "diagnostics")]
     IgnoredProperty(Property),
 }
 

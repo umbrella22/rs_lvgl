@@ -1,11 +1,82 @@
 # UI composition and controlled forms
 
-`rs_lvgl_ui` 0.8.0 provides `child_if`, semantic value handlers, component slots,
-`typed::...` and `binding`. Install it from crates.io with
-`rs_lvgl_ui = "0.9.0"`. Existing root/prelude constructors still return
-`View<ComponentAction>`. Version 0.8.0 additionally provides
-controlled range bindings and editing options; see the
-[capability guide](ui-capability-depth.md).
+Use root or prelude constructors for a mixed tree of `View<ComponentAction>`.
+Typed constructors check widget-specific methods before erasure. Both routes
+share the same storage and reconciliation. See the
+[capability guide](ui-capability-depth.md) for controlled inputs.
+
+## Scrolling a fixed-height window
+
+With `components`, [virtual_list](../rs_lvgl_ui/README.md#fixed-height-virtual-lists)
+positions each clipping container at its row index times the fixed height.
+A single transparent object supplies the full native scroll extent. Rows
+do not require a Flex layout pass. Overlapping keys retain their mounted
+objects. The clipping container is excluded from key-based focus lookup. Use the same geometry for the range query and
+the view. For example, an app whose only action is a native `ScrollOffset`
+can implement the following method in its `App` implementation.
+
+```rust
+fn update_with_render(&mut self, offset: ScrollOffset) -> RenderDecision {
+    let list = virtual_list(self.rows.len(), |_| label::<ScrollOffset>(""))
+        .item_height(24)
+        .height(px(128));
+    let previous = list.window_at(self.y);
+    self.y = offset.y;
+    match (previous, list.window_at(self.y)) {
+        (Ok(old), Ok(new)) if old == new => RenderDecision::Skip,
+        _ => RenderDecision::Reconcile,
+    }
+}
+```
+
+LVGL has already scrolled the viewport when it emits this event. Skip only
+when the buffered range is unchanged and no other view depends on the
+offset. Programmatic jumps, data changes and geometry changes need a render.
+Drain events regularly so a fast scroll can populate newly visible rows.
+
+For read-only lines, `virtual_text_list` uses the same range and jump rules.
+It builds strings in logical order and assigns each clipped label to the
+slot at `index % window_length`. Equal-size windows retain the native objects
+even for disjoint jumps. Changing the window length can reassign all slots.
+The ordinary `view` path rebuilds all buffered strings. Keep row-specific interaction
+and focus in a keyed `virtual_list`. Neither constructor changes how a display
+refreshes. [Retained scrolling](display.md#retained-scrolling) requires a
+separate opt-in at registration time.
+
+### Reusing formatted lines
+
+For a sliding text window, keep one `TextListCache` in the application.
+
+```rust
+use rs_lvgl_ui::prelude::*;
+
+fn render_lines(cache: &TextListCache, revision: u64, y: i32)
+    -> Result<View<ScrollOffset>, UiError>
+{
+    virtual_text_list(10_000, |i| format!("Row {i:05}"))
+        .item_height(24)
+        .height(px(128))
+        .overscan(2)
+        .view_cached(y, cache, revision, |s| s)
+}
+```
+
+At a fixed revision each index must map to immutable text. Increment the
+revision or clear the cache when changing data, order, language or formatting.
+Only missing indices call the builder, in ascending order. A geometry error
+preserves the old cache. A successful view construction replaces the window
+even if the caller later discards the view. Existing descriptors and mounted
+labels own references to their strings until released.
+
+The cache keeps one window of shared strings and a reusable slot vector.
+Each miss allocates shared text. Jumping to disjoint windows or invalidating
+the revision on every frame can cost more than ordinary construction. The
+cached view holds a compact snapshot of row positions, heights and shared
+strings. The renderer expands rows on initial mount. With stable slots it
+only patches changed text and coordinates. Geometry, native child order or
+additional children can require ordinary reconciliation. Skip unchanged
+windows when appropriate. This text revision alone cannot establish the display's
+pixel translation guarantee.
 
 ## Conditional children, lists and functions
 
@@ -163,7 +234,7 @@ native deletion callbacks, including failed partial application. See the
 | Component | Input and content contract |
 | --- | --- |
 | `ListItem` | `new(text)` supplies default text. `leading` replaces `icon`, `content` replaces the default text, and `trailing` replaces `detail`; later calls to the same slot replace earlier ones. |
-| `Panel` | `header_action`/`header_actions` append header widgets. `content` replaces the body; later `child`/`children` append. `action` remains a compatibility spelling for `header_action`. |
+| `Panel` | `header_action`/`header_actions` append header widgets. `content` replaces the body; later `child`/`children` append. |
 | `Dialog` | `content` replaces the body; later `child`/`children` append. Footer `button`/`primary` actions remain separate from body content. |
 
 Slots retain their own action type and can use `.map(ParentAction::Child)`.

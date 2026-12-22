@@ -29,7 +29,7 @@ pub(super) fn apply(
                 _ => (None, None),
             };
             if old_text != Some(text.as_ref()) {
-                set_label_text(obj, text);
+                set_label_text(obj, text.as_ref());
             }
             if old_mode != Some(*text_overflow) {
                 // SAFETY: `obj` is a live label object.

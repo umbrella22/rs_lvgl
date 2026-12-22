@@ -1,6 +1,6 @@
 # Configurable displays and RGB888
 
-The 0.8.0 API registers displays with initialized byte buffers, an explicit
+The display API registers displays with initialized byte buffers, an explicit
 native color format and a render mode. Device integrations select buffering and
 software periods from their bandwidth, rendering time and memory budget. No fixed
 frame rate is guaranteed. Existing `Display::register` remains synchronous RGB888
@@ -52,6 +52,122 @@ padded RGB888 rows without a physical display:
 ```sh
 cargo run -p rs_lvgl --example byte_display --features alloc
 ```
+
+## Sizing a PARTIAL buffer for scrolling
+
+Start with a row budget. For a full-width dirty area, the usable row count
+is the buffer capacity in bytes divided by the aligned full-width stride,
+rounded down. Multiply that stride by the desired row count with checked
+arithmetic. Include the second buffer in the RAM budget if using two.
+With a 128 × 128 viewport and no row padding, a full redraw costs the following.
+
+| Rows per chunk | Pixels | RGB888 bytes | RGB565 bytes | Flushes |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 | 512 | 1,536 | 1,024 | 32 |
+| 16 | 2,048 | 6,144 | 4,096 | 8 |
+| 32 | 4,096 | 12,288 | 8,192 | 4 |
+
+LVGL can invalidate the entire scroll viewport even when only a few pixels
+move. Small chunks repeat object traversal, clipping and drawing work.
+For a scrolling UI, try 16 and 32 rows at the same color depth before
+changing pixel formats. Check available RAM, actual flush areas and the
+p95 time from input through refresh. Preserve partial edge rows and compare
+reconstructed frames across capacities. RGB565 changes color precision.
+
+For byte-oriented drivers, use `DisplayBuilder` with initialized storage and
+consume `FlushInfo::rows()` under its safety contract. Increasing the const
+capacity of `Display::register` also increases its temporary
+`DisplayRefresh<N>` color array. Measure stack headroom on the actual UI task.
+A larger buffer cannot by itself make LVGL redraw only the newly exposed strip.
+
+## Retained scrolling
+
+With `rs_lvgl_ui/components`, `RetainedScroll::register` returns a dedicated
+synchronous PARTIAL display and a packed shadow. Budget an additional
+`width * height * bytes_per_pixel` bytes plus one coverage byte per row and
+control data. At 128 × 128, RGB888 needs 49,152 shadow bytes in addition to
+the draw buffer. For an 8-pixel scroll, the adapter moves 46,080 bytes and
+requests 1,024 pixels from LVGL.
+
+```rust
+// Within a function returning Result<_, UiError>, after registration.
+// SAFETY: the original display is live, private and synchronous. No timers,
+// nested rendering, teardown or screen replacement occur in this update.
+// The full viewport translates vertically with no fixed decorations.
+let damage = unsafe {
+    surface.refresh(&display, || {
+        ui.update(&app)?;
+        Ok(Some((actual_scroll_y, content_revision)))
+    })?
+};
+let frame = surface.pixels();
+// Present frame now. Drop the borrow before rendering again.
+```
+
+Run **all** mutations for this frame inside the closure, including native
+scrolling and message draining. Supply the actual clamped offset. Keep the
+revision unchanged only if every overlapping pixel translates exactly.
+Advance it on data, theme, font or geometry changes. Return `Ok(None)` when
+an overlay, scrollbar, animation, header or uncertain content breaks the
+guarantee. First frames, jumps of at least one screen, errors on the preceding
+update and resuming after `None` require a full redraw. The adapter drives
+only this display's refresh timer. It preserves queued native damage and
+leaves global animation scheduling to the application.
+
+A scrolling backend can shift its previous frame by `damage.shift_y` and
+write `damage.rows` from the new frame. Present the entire shadow on a
+backend without scroll support. After a transfer failure call
+`surface.invalidate()` before the next refresh. Never overlap a borrowed
+shadow with drawing or DMA. Delete the native display explicitly after
+all work and UI teardown. This adapter does not measure panel throughput.
+
+### Hardware vertical scrolling
+
+For a controller with a full-height circular display RAM region, implement
+`rs_lvgl_ui::ScrollPanel`. Configure the orientation, native color format
+and row address mapping in the driver. `write_rows` receives a physical
+start row and one or more complete, tightly packed rows. `set_start_row`
+sets an absolute physical scanout origin. Each contiguous flush splits at a wrap. Padded buffers are sent one row at a time. The
+origin changes only after the driver has accepted all writes. Both calls
+must complete synchronously. Handle any tear synchronization in the driver.
+
+```rust
+use rs_lvgl::{ColorFormat, Display, DisplayConfigError, PixelBuffer};
+use rs_lvgl_ui::{PanelScroll, ScrollPanel};
+
+fn attach<P: ScrollPanel + 'static>(panel: P, buffer: PixelBuffer)
+    -> Result<(Display, PanelScroll<P>), DisplayConfigError>
+{
+    PanelScroll::register(128, 128, ColorFormat::Rgb888, buffer, panel)
+}
+```
+
+Use the same exclusive update and translation contract as `RetainedScroll`.
+`PanelScroll::refresh` also presents the frame. `PanelError::Ui` reports
+render failures and `PanelError::Transfer` returns the driver error. After a
+partial failure the next frame rewrites all rows and resets the origin.
+Use `invalidate()` after an external panel reset. Normal 8 px shifts on a
+128 × 128 RGB888 panel write 3,072 bytes and move no overlapping shadow
+data. This path uses the supplied partial draw buffer and a coverage byte
+per row. It allocates no second frame. Extra queued damage that cannot be
+sent as complete rows triggers one full repaint. The callback holds a weak
+reference to the controller. Release the guard from `panel()` before rendering.
+The driver must never unwind or call into LVGL during transfers.
+See the [runnable example](../rs_lvgl_ui/examples/scroll_panel.rs).
+Use the packed path if the controller cannot address physical rows independently
+or the UI needs a fixed header. See the
+[RAM controller test](../rs_lvgl_ui/tests/retained_scroll.rs) for wrapping
+and fault recovery.
+
+## Comparing native engines
+
+Run `python3 scripts/check-lvgl-scroll.py --upstream ../lvgl --artifacts target/lvgl-ab`
+from the workspace root with a trusted LVGL checkout, Python 3.10+ and a
+host C11 compiler. Each engine builds in isolation. The probe alternates
+process order and checks frame hashes before summarizing medians. It
+measures a synchronous RGB888 RAM display. Layout stress moves all rows,
+while the pool rotates ten labels over a 10,000-row extent. Neither test
+measures physical panel speed or Rust ABI compatibility.
 
 ## Invalidation granularity
 
@@ -273,37 +389,12 @@ acceptance uses `--repeat-lifecycle 3` on unchanged inputs. Run the existing dua
 suite for retained display/Canvas/image resources. These checks do not certify a
 physical panel, DMA engine, actual frame rate, scan-rate control or safe-area UX.
 
-New `ImageSource::Rgb888` requires external exhaustive matches to handle the new
-variant when upgrading to 0.8.0. Oversized static-image strides that cannot
-fit the native header are rejected before mutation. The default native configuration and existing constructor/destructor semantics
-are preserved.
+Initialize LVGL before display registration. Oversized image strides that
+cannot fit the native header are rejected before mutation. Use a single
+linked provider. The wrapper consumes its target bindings and layout metadata
+directly. See the [migration guide](ui-api-migration.md) for dependency setup.
 
-### Released dependencies
-
-The typed display, timing, RGB888 image and Canvas interfaces are available in
-0.8.0 and remain available in 0.9.0. Select matching crates from crates.io:
-
-```toml
-[dependencies]
-rs_lvgl = { version = "0.9.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.9.0"
-```
-
-Update any direct `rs_lvgl_sys` or `rs_lvgl_codegen` dependencies to 0.9.0 as well.
-Resolve the consumer lockfile deliberately and inspect normal/build dependency
-sources, effective application `lv_conf.h`, target bindgen and the final linked
-provider. Keep one vendored LVGL provider. `rs_lvgl_sys` is both a normal and build
-dependency of `rs_lvgl`; a matching version string alone does not establish ABI
-compatibility with an application-supplied binary.
-
-An existing 0.7.0 raw port already has native RGB888 rendering, stride-aware
-buffers, display/input timers and `LV_EVENT_INVALIDATE_AREA`. The typed builder,
-period readback, `lv_rs_timer_get_period` shim and RGB888 image constructors in
-this guide require 0.8.0. Do not call the new shim against an older native provider.
-Existing `Display::register`/`register_raw` integrations can adopt the builder
-separately from changing their device's pixel-transfer path.
-
-### Timer-loop migration
+### Timer loop
 
 `timer_handler()` runs ready native timers and returns milliseconds until the
 next timer is due. `NO_TIMER_READY` means all native timers are paused. A platform
@@ -314,6 +405,6 @@ software scheduling hint; it does not change the physical panel's scan rate.
 `tick_inc` carries fractional milliseconds across calls and requires 32-bit atomic
 load/store plus a single tick source. Do not feed a custom tick callback and
 `tick_inc` as competing clocks. With `rust_timer`, `update_clock` wraps at the
-native `u32` millisecond boundary and always returns `Ok(())`; applications must
-track absolute uptime themselves. See the [migration guide](ui-api-migration.md)
+native `u32` millisecond boundary and returns unit. Applications must track
+absolute uptime themselves. See the [migration guide](ui-api-migration.md)
 for compatibility details. Automatic pacing and safe-area layout remain research.

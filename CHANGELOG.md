@@ -2,6 +2,66 @@
 
 ## Unreleased
 
+The four local crates and their internal dependencies now target 0.13.0.
+
+### Breaking changes
+
+- Stop exporting libc string functions from `rs_lvgl_sys`. This resolves
+  duplicate definitions with ESP-IDF's optimized string routines. Freestanding
+  applications must supply any C runtime functions their builds reference.
+- Require explicit LVGL startup. Remove constructor initialization, obsolete
+  feature switches and implicit global allocator installation. Return unit
+  from `timer::update_clock`.
+- Select vendored widgets and fonts through additive presets. Generate wrappers
+  from linked target metadata only and report unsupported native signatures.
+- Require owned callback captures, persistent static arguments and explicit
+  unsafe access to unaudited retained pointers. Object listeners receive the
+  event alone. Synthetic events and animation startup return checked results.
+- Use cloneable UI styles with copy-on-write extended properties. Allocate
+  handlers only on demand. Remove `Handlers` and `Panel::action`.
+
+See the [migration guide](docs/ui-api-migration.md) for changes since 0.9.0.
+
+### Changed
+
+- Stop enabling bindgen's unused prettyplease formatter to avoid mismatched
+  syn versions when updating an application lockfile.
+
+- Stream partial draw buffers to synchronous scrolling panels without a
+  full shadow. Repaint after incomplete row coverage or transfer errors.
+- Store compact virtual text windows and update changed slots directly.
+  Single value, text and scroll callbacks no longer need a full handler set
+  during view construction.
+- Allow 0 to 16 decoded masks in the built-in Montserrat 14 cache.
+- Update only changed local style properties on independent selectors.
+  Preserve full replacement for transitions and coupled widget styles.
+- Add `PanelScroll` for synchronous hardware vertical scrolling, with
+  physical row writes and full resynchronization after transfer errors.
+- Load trusted binary fonts through `FontResource::from_binfont_file`
+  using eager or on-demand glyph reads on ordinary LVGL file drivers.
+- Allow `virtual_text_list` to reuse formatted lines across overlapping
+  windows with `TextListCache` and `view_cached`. The application controls
+  the content revision. The ordinary builder still visits every buffered row.
+- Add `virtual_text_list` with recycled labels for read-only rows and an
+  optional `FontResource::cached_montserrat_14` for synchronous drawing.
+  Add `RetainedScroll` for dedicated full-screen vertical scrolling with a
+  packed shadow and explicit full-frame fallback.
+- Add `virtual_list` under `components` for fixed-height rows with a controlled
+  scroll offset, configurable overscan and checked window and jump queries.
+  Position keyed rows directly and keep a single native extent marker.
+  Internal clipping containers do not compete with row widgets for focus.
+- Share an immutable native style across plain labels without part or state
+  selectors. Native integrations should read effective style values for
+  these defaults, since they no longer occupy per-object local properties.
+
+### Fixed
+
+- Restore visibility and interaction when removing explicit hidden or
+  disabled style overrides from a retained widget.
+- Preserve native child order when keyed siblings move across retained items
+  in both directions. Check stable sibling order by index and skip move
+  planning when inserts or removals already leave children in order.
+
 ## 0.9.0 — 2026-12-21
 
 ### Security
@@ -15,6 +75,8 @@
 
 - Resolve the current Lottie playback animation through the LVGL API when
   loading a checked source. Reject an absent or deleted animation safely.
+- Pair ThorVG compression buffers with the LVGL allocator on growth and
+  destruction. This also fixes compilation with Emscripten 7.
 
 ### Changed
 

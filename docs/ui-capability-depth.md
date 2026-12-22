@@ -1,9 +1,5 @@
 # UI controls, chart history and custom properties
 
-These APIs are available in rs_lvgl_ui 0.7.0. Chart and custom-widget
-construction have breaking signatures relative to 0.6.0.
-The [migration guide](ui-api-migration.md) records the replacements.
-
 All examples use one UI thread, `no_std` plus `alloc`, and the effective vendored
 LVGL configuration. Widget features are additive. `widget-slider`,
 `widget-textarea` and `widget-chart` expose their corresponding descriptions,
