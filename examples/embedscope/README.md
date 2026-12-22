@@ -1,14 +1,15 @@
 # Optional EmbedScope diagnostics
 
-This standalone application connects published `rs_lvgl` / `rs_lvgl_ui` 0.8.1 to
+This standalone application connects published `rs_lvgl` / `rs_lvgl_ui` 0.13.0 to
 EmbedScope 0.6.0. It renders a counter and controlled brightness slider into a
 320 × 240 LVGL 9.6 memory display. Inspector reads the RGB888 flush output;
 there is no simulator window. Native pointer input sends typed `App::Action`
 messages through the ordinary UI loop.
 
-The app supplies a `TreeSource` for named controls and uses the default
-`escope-lvgl` feature set. Applications that use `escope-lvgl 0.6/native`
-resolve the same `rs_lvgl_sys` 0.8 provider, source and configuration as rs_lvgl.
+The app supplies a `TreeSource` for named controls and keeps the native
+feature of `escope-lvgl 0.6.0` disabled. The published native adapter requires
+`rs_lvgl_sys` 0.8. Keeping it disabled lets this application link one 0.13
+provider and use the same configuration throughout.
 
 The four library crates do not start a server or depend on EmbedScope. This
 application owns the `embedscope` feature, which is **off by default**. All its

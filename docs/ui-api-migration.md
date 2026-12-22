@@ -11,9 +11,9 @@ check the resolved versions with `cargo tree -e features -i bindgen`. For
 bindgen 0.73.2, prettyplease 0.2 uses syn 2 and prettyplease 0.3 uses syn 3.
 Mismatched pairs can produce a `ParseQuote` error before LVGL builds.
 
-The independent EmbedScope
-example targets the published 0.8 series. For 0.13 use the application
-TreeSource path and keep the SDK native provider disabled.
+The independent [EmbedScope example](../examples/embedscope/README.md)
+uses the registry crates with an application `TreeSource`. Keep the published
+EmbedScope 0.6.0 native provider disabled so the application links one LVGL.
 
 ### Generated method coverage
 

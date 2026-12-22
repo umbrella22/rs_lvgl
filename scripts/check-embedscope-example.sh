@@ -18,9 +18,9 @@ graph --features embedscope >"$artifact_dir/enabled.graph"
 graph --no-default-features >"$artifact_dir/disabled.graph"
 providers=$(awk '$1 == "rs_lvgl_sys" { sub(/ \(\*\)$/, ""); print }' "$artifact_dir/enabled.graph" | sort -u)
 # The default format includes the source for non-registry packages. Require
-# one registry provider in the 0.8 series, including after a patch is released.
-if [[ ! "$providers" =~ ^rs_lvgl_sys\ v0\.8\.[0-9]+$ ]]; then
-    printf 'Expected one registry rs_lvgl_sys 0.8 provider, found: %s\n' "$providers" >&2
+# one registry provider in the 0.13 series, including after a patch is released.
+if [[ ! "$providers" =~ ^rs_lvgl_sys\ v0\.13\.[0-9]+$ ]]; then
+    printf 'Expected one registry rs_lvgl_sys 0.13 provider, found: %s\n' "$providers" >&2
     exit 1
 fi
 grep -Fxq 'escope-lvgl v0.6.0' "$artifact_dir/enabled.graph"
