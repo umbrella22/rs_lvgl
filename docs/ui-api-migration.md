@@ -1,9 +1,9 @@
 # Migrating from 0.9.0 to 0.13.0
 
 This is the single migration guide for the cumulative 0.10–0.13 changes.
-All four local crates use 0.13.0. Until publication, use one
-checkout for all four crates and regenerate the application lockfile deliberately.
-A registry dependency on 0.9.0 selects the previously published API.
+Update all direct rs_lvgl dependencies to 0.13.0 together. Check the application
+lockfile for a single native provider. Applications upgrading from 0.8.1 should
+also review the [0.9.0 raw API changes](../CHANGELOG.md#090--2026-12-21).
 
 The native build uses bindgen with runtime libclang and rustfmt output.
 If another build dependency enables bindgen's optional prettyplease formatter,
@@ -28,13 +28,12 @@ the linked native features determine what an application can use.
 
 ## Select the native capabilities
 
-For an application next to this repository, start with the following dependencies.
-Adjust the relative paths to match your checkout.
+Start with the following registry dependencies for a slider application.
 
 ```toml
 [dependencies]
-rs_lvgl = { path = "../lv_binding_rust/rs_lvgl", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = { path = "../lv_binding_rust/rs_lvgl_ui", default-features = false, features = ["alloc", "widget-slider"] }
+rs_lvgl = { version = "0.13.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = { version = "0.13.0", default-features = false, features = ["alloc", "widget-slider"] }
 ```
 
 | Previous setting | Action |

@@ -1,7 +1,7 @@
 # rs_lvgl
 
-当前检出的四个 crate 已统一为 0.13.0，包含 0.10–0.13 的累计改造，尚未发布。
-请使用同一份源码中的各个 crate，并阅读[从 0.9.0 升级的迁移指南](docs/ui-api-migration.md)。
+0.13.0 包含 0.10–0.13 的累计改造。
+请同步升级四个 crate，详见[从 0.9.0 升级的迁移指南](docs/ui-api-migration.md)。
 平台时钟和堆准备好后，先在 UI 线程调用 `rs_lvgl::init()`，再创建显示和控件。
 
 [English](https://github.com/umbrella22/rs_lvgl/blob/main/README.md) · **简体中文**
@@ -54,12 +54,12 @@ cargo run -p rs_lvgl_ui --example studio --features showcase
 | [`rs_lvgl_sys`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_sys/README.md) | 原始 LVGL 绑定、原生配置、自定义 C 源码与字体 |
 | [`rs_lvgl_codegen`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_codegen/README.md) | 构建时使用的控件封装生成器 |
 
-假设项目和本仓库位于同一父目录，依赖配置如下。
+在应用的 Cargo.toml 中添加依赖。
 
 ```toml
 [dependencies]
-rs_lvgl = { path = "../lv_binding_rust/rs_lvgl", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = { path = "../lv_binding_rust/rs_lvgl_ui" }
+rs_lvgl = { version = "0.13.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.13.0"
 ```
 
 `rs_lvgl` 和 `rs_lvgl_ui` 支持 `no_std`。在嵌入式设备上使用 UI 层时，
@@ -125,7 +125,7 @@ UI 层提供惰性条件组合、语义事件、组件插槽、`typed::...` 构�
 
 ```toml
 [dependencies.rs_lvgl_ui]
-path = "../lv_binding_rust/rs_lvgl_ui"
+version = "0.13.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"

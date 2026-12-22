@@ -1,6 +1,6 @@
 # rs_lvgl
 
-This checkout targets 0.13.0. Publication is pending. Use one checkout and follow the [migration guide](docs/ui-api-migration.md).
+Version 0.13.0 requires explicit initialization. See the [migration guide](docs/ui-api-migration.md).
 After platform clocks and memory are ready, call `rs_lvgl::init()` on the UI
 thread before creating native resources.
 
@@ -60,12 +60,12 @@ cargo run -p rs_lvgl_ui --example studio --features showcase
 | [`rs_lvgl_sys`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_sys/README.md) | Raw LVGL bindings, native configuration, custom C sources, and fonts |
 | [`rs_lvgl_codegen`](https://github.com/umbrella22/rs_lvgl/blob/main/rs_lvgl_codegen/README.md) | Widget wrapper generation used by the build |
 
-For an application next to this checkout, use these path dependencies.
+Add both crates to your application’s Cargo.toml.
 
 ```toml
 [dependencies]
-rs_lvgl = { path = "../lv_binding_rust/rs_lvgl", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = { path = "../lv_binding_rust/rs_lvgl_ui" }
+rs_lvgl = { version = "0.13.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.13.0"
 ```
 
 `rs_lvgl` and `rs_lvgl_ui` support `no_std`. Embedded applications using the UI
@@ -136,7 +136,7 @@ provider combines the widgets and fonts requested by all consumers.
 
 ```toml
 [dependencies.rs_lvgl_ui]
-path = "../lv_binding_rust/rs_lvgl_ui"
+version = "0.13.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"

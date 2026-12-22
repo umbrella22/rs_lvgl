@@ -6,12 +6,12 @@ It can be used without `rs_lvgl`, `rs_lvgl_ui` or a Rust UI runtime.
 
 ```toml
 [dependencies]
-rs_lvgl_sys = { path = "../lv_binding_rust/rs_lvgl_sys" }
+rs_lvgl_sys = "0.13.0"
 ```
 
 A C compiler and libclang are required. SDL and the C++ ThorVG provider are optional capabilities.
 
-This example uses a sibling development checkout. Call `lv_init` explicitly
+Call `lv_init` explicitly
 on the UI thread. Compile custom sources against the bundled LVGL 9.6.1 headers.
 
 ## Default configuration

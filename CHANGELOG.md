@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 — 2026-12-22
 
-The four local crates and their internal dependencies now target 0.13.0.
+Upgrade all four crates together. This release combines the 0.10–0.13 changes.
 
 ### Breaking changes
 
@@ -26,7 +26,6 @@ See the [migration guide](docs/ui-api-migration.md) for changes since 0.9.0.
 
 - Stop enabling bindgen's unused prettyplease formatter to avoid mismatched
   syn versions when updating an application lockfile.
-
 - Stream partial draw buffers to synchronous scrolling panels without a
   full shadow. Repaint after incomplete row coverage or transfer errors.
 - Store compact virtual text windows and update changed slots directly.
