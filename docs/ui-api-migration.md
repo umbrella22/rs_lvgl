@@ -15,8 +15,10 @@ rs_lvgl_ui = { version = "0.17.0", default-features = false, features = ["alloc"
 Inspect `cargo tree -e features -i rs_lvgl_sys`
 for a single linked provider with the intended native capabilities. Existing
 additive presets and explicit configuration headers are unchanged. The
-[independent EmbedScope example](../examples/embedscope/README.md) remains
-a consumer of the 0.13 series with its own lockfile.
+[independent EmbedScope example](../examples/embedscope/README.md) pairs
+rs_lvgl 0.17.0 with EmbedScope 0.7.0 and uses a custom `TreeSource` for named
+controls. For native inspection, upgrade to `escope-lvgl` 0.7 with the
+`native` feature. This requires `rs_lvgl_sys` 0.17.x.
 
 ## Choose one event loop
 
