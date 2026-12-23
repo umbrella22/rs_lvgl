@@ -3,7 +3,6 @@ use crate::Box;
 use crate::Color;
 use crate::Screen;
 use crate::{disp_get_default, get_str_act, NativeObject};
-#[cfg(feature = "nightly")]
 use core::error::Error;
 use core::fmt;
 use core::mem::MaybeUninit;
@@ -15,6 +14,7 @@ mod alignment;
 mod buffer;
 mod builder;
 mod timing;
+pub mod transfer;
 pub(crate) use buffer::BufferLayout;
 pub use buffer::{BufferInfo, ColorFormat, DisplayConfigError, PixelBuffer};
 pub use builder::{DisplayBuffers, DisplayBuilder, FlushInfo, RenderMode};
@@ -22,6 +22,7 @@ pub use timing::PeriodError;
 pub(crate) use timing::{input_period, set_input_period};
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum DisplayError {
     NotAvailable,
     FailedToRegister,
@@ -42,7 +43,6 @@ impl fmt::Display for DisplayError {
     }
 }
 
-#[cfg(feature = "nightly")]
 impl Error for DisplayError {}
 
 type Result<T> = result::Result<T, DisplayError>;

@@ -80,6 +80,77 @@ capacity of `Display::register` also increases its temporary
 `DisplayRefresh<N>` color array. Measure stack headroom on the actual UI task.
 A larger buffer cannot by itself make LVGL redraw only the newly exposed strip.
 
+For example, changing a 128-pixel-wide RGB888 buffer from 4 to 32 rows
+adds 10,752 bytes per buffer before allocator overhead. Check the largest
+contiguous allocation available after display registration and during a
+list update. Include incoming descriptors, mounted children and native
+objects in the same budget when they share an allocator. Keep the smaller
+buffer if the measured input-to-refresh gain does not justify the loss of
+heap or task stack headroom.
+
+## Planning and staging panel transfers
+
+The optional [transfer module](../rs_lvgl/src/display/transfer/mod.rs)
+works without a heap or a hardware clock. Existing displays keep their
+current behavior. Use only the pieces a driver needs.
+
+1. Collect all changed columns in a `DirtySpans` per row band. Include
+   both old and new bounds when something moves. Use half-open Rust
+   ranges for columns and inclusive LVGL coordinates for `Area`.
+2. Render with the original clip. Call `windows` on the outgoing area
+   only when the band covers all its rows. Include antialiasing margins.
+   Without an independent damage record, send the entire flush.
+3. Copy active rows into driver storage before returning a synchronous
+   callback. Use `copy_rgb565_swapped` only when the wire order differs.
+   Pass exactly one row of pixels, excluding padding. Recompute the
+   offset from the active origin and stride for each window.
+4. Finish the last transfer before recording completion or tearing down.
+   Retain the existing native wait contract for direct DMA from LVGL.
+
+For example, the middle four columns below are unchanged over three
+rows. A threshold of 12 pixels allows splitting. A threshold of 13
+keeps the original window. Tune this threshold for the tradeoff between
+command cost and pixels saved.
+
+```rust
+use rs_lvgl::{Area, transfer::{DirtySpans, WindowOrder}};
+
+let mut band = DirtySpans::new();
+band.add(0..8).unwrap();
+band.add(12..14).unwrap();
+let area = Area { x1: 0, y1: 10, x2: 13, y2: 12 };
+let mut windows = band.windows(area, 12, WindowOrder::SmallerFirst).unwrap();
+assert_eq!(windows.next(), Some(Area { x1: 12, ..area }));
+assert_eq!(windows.next(), Some(Area { x2: 7, ..area }));
+assert_eq!(windows.next(), None);
+```
+
+`Staging::new(driver, first, second)` owns one or two driver buffer
+handles. With two, `send` prepares an idle slot while the previous
+transfer runs. It waits before starting the next transaction. With
+one, it waits before preparing the slot. Keep handles small and backing
+addresses stable. Supply `None` to avoid the extra allocation. These
+slots are independent of LVGL's own draw buffers.
+
+A `TransferDriver` consumes an idle handle and returns a pending token.
+A failed submit must give the idle handle back. A failed wait returns
+the token so the caller can retry `drain` without exposing busy storage.
+After an error, stop submitting, drain or cancel safely, and invalidate
+unsent content before resuming. The driver must handle abandoned tokens
+safely even if the queue is dropped or forgotten. The library cannot
+prove physical completion, cache coherency or DMA suitability. The
+[native integration test](../rs_lvgl/tests/transfer.rs) demonstrates
+the protocol with an in-memory panel.
+
+For low-overhead sampling, use `FrameStats::default()` and call
+`record(start_us, done_us, pixels, windows, budget_us)` once per step
+with wrapping microsecond timestamps and a nonzero budget. Count
+actual panel windows. Idle steps increment only the idle counter.
+After at least two changed frames, divide the number of intervals by
+elapsed seconds to estimate completed frames per second.
+Work misses exclude pacing. Late intervals include pacing and idle gaps.
+Reset between unrelated scenes. These timings do not measure scanout.
+
 ## Retained scrolling
 
 With `rs_lvgl_ui/components`, `RetainedScroll::register` returns a dedicated

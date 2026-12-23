@@ -15,20 +15,20 @@ type CGResult<T> = Result<T, Box<dyn Error>>;
 const LIB_PREFIX: &str = "lv_";
 
 #[derive(Debug, Copy, Clone)]
-pub enum WrapperError {
+enum WrapperError {
     Skip,
 }
 
-pub type WrapperResult<T> = Result<T, WrapperError>;
+type WrapperResult<T> = Result<T, WrapperError>;
 
-pub trait Rusty {
+trait Rusty {
     type Parent;
 
     fn code(&self, parent: &Self::Parent) -> WrapperResult<TokenStream>;
 }
 
 #[derive(Clone)]
-pub struct LvWidget {
+struct LvWidget {
     name: String,
     methods: Vec<LvFunc>,
 }
@@ -43,12 +43,13 @@ impl LvWidget {
     }
 }
 
+#[cfg(test)]
 impl Rusty for LvWidget {
     type Parent = ();
 
     fn code(&self, _parent: &Self::Parent) -> WrapperResult<TokenStream> {
         let mut omissions = Vec::new();
-        let result = self.generate(&mut omissions);
+        let result = self.generate(&mut omissions, &mut Vec::new());
         for omission in omissions {
             eprintln!("unsupported LVGL signature: {omission}");
         }
@@ -57,21 +58,50 @@ impl Rusty for LvWidget {
 }
 
 impl LvWidget {
-    fn generate(&self, omissions: &mut Vec<String>) -> WrapperResult<TokenStream> {
+    fn generate(
+        &self,
+        omissions: &mut Vec<String>,
+        inventory: &mut Vec<String>,
+    ) -> WrapperResult<TokenStream> {
         if self.is_base_object() {
             return Err(WrapperError::Skip);
         }
         let widget_name = format_ident!("{}", self.pascal_name());
         let mut methods = Vec::new();
         for method in &self.methods {
+            let native = method.signature();
+            if CodeGen::is_manually_implemented_method(&self.name, method) {
+                inventory.push(format!("{native} | handwritten"));
+                continue;
+            }
             match method.code(self) {
-                Ok(tokens) => methods.push(tokens),
+                Ok(tokens) => {
+                    // Inspect emitted signatures, including the actual unsafe
+                    // qualifier and static borrows, independently of C types.
+                    let file =
+                        syn::parse2::<syn::File>(tokens.clone()).expect("valid generated items");
+                    let mut signatures = Vec::new();
+                    for item in file.items {
+                        if let Item::Fn(f) = item {
+                            if matches!(f.vis, syn::Visibility::Public(_)) {
+                                signatures.push(f.sig.to_token_stream().to_string());
+                            }
+                        }
+                    }
+                    inventory.push(format!(
+                        "{native} | {} {}",
+                        self.name,
+                        signatures.join(", ")
+                    ));
+                    methods.push(tokens)
+                }
                 Err(WrapperError::Skip) => {
                     let reason = if method.variadic {
                         "variadic"
                     } else {
                         "unsupported type"
                     };
+                    inventory.push(format!("{native} | sys-only ({reason})"));
                     omissions.push(format!("{}: {}", method.name, reason));
                 }
             }
@@ -87,7 +117,7 @@ impl LvWidget {
 }
 
 #[derive(Clone)]
-pub struct LvFunc {
+struct LvFunc {
     name: String,
     args: Vec<LvArg>,
     ret: Option<LvType>,
@@ -110,6 +140,23 @@ impl LvFunc {
             return first_arg.typ.is_object_pointer();
         }
         false
+    }
+
+    fn signature(&self) -> String {
+        let mut args: Vec<_> = self
+            .args
+            .iter()
+            .map(|a| a.typ.0.to_token_stream().to_string())
+            .collect();
+        if self.variadic {
+            args.push("...".to_owned());
+        }
+        let result = self
+            .ret
+            .as_ref()
+            .map(|ty| ty.0.to_token_stream().to_string())
+            .unwrap_or_else(|| "()".to_owned());
+        format!("{}({}) -> {result}", self.name, args.join(", "))
     }
 
     fn method_name(&self, parent: &LvWidget) -> String {
@@ -261,7 +308,7 @@ impl From<ForeignItemFn> for LvFunc {
 }
 
 #[derive(Clone)]
-pub struct LvArg {
+struct LvArg {
     name: String,
     typ: LvType,
 }
@@ -295,10 +342,6 @@ impl LvArg {
             }
         }
     }
-
-    pub fn get_type(&self) -> &LvType {
-        &self.typ
-    }
 }
 
 impl Rusty for LvArg {
@@ -318,10 +361,11 @@ impl Rusty for LvArg {
 }
 
 #[derive(Clone)]
-pub struct LvType(Box<syn::Type>);
+struct LvType(Box<syn::Type>);
 
 impl LvType {
-    pub fn new(name: String) -> Self {
+    #[cfg(test)]
+    fn new(name: String) -> Self {
         Self(Box::new(syn::parse_str(&name).expect("valid Rust type")))
     }
 
@@ -402,8 +446,18 @@ impl From<Box<syn::Type>> for LvType {
     }
 }
 
+/// Output for one effective target configuration.
+#[non_exhaustive]
+pub struct Generation {
+    pub tokens: TokenStream,
+    pub omissions: Vec<String>,
+    /// Sorted native widget signatures with the generated Rust signatures,
+    /// handwritten policy or reason for omission.
+    pub inventory: Vec<String>,
+}
+
+/// Generator for the linked target's bindgen module.
 pub struct CodeGen {
-    functions: Vec<LvFunc>,
     widgets: Vec<LvWidget>,
 }
 
@@ -411,22 +465,28 @@ impl CodeGen {
     pub fn from(code: &str) -> CGResult<Self> {
         let functions = Self::load_func_defs(code)?;
         let widgets = Self::extract_widgets(&functions)?;
-        Ok(Self { functions, widgets })
+        Ok(Self { widgets })
     }
 
     /// Generate target widgets and a deterministic omission report in one pass.
-    pub fn generate(&self) -> (TokenStream, Vec<String>) {
+    pub fn generate(&self) -> Generation {
+        let mut inventory = Vec::new();
         let mut omissions = Vec::new();
         let mut code = TokenStream::new();
         for widget in self.widgets.iter().filter(|w| !w.is_base_object()) {
-            code.extend(widget.generate(&mut omissions).expect("non-base widget"));
+            code.extend(
+                widget
+                    .generate(&mut omissions, &mut inventory)
+                    .expect("non-base widget"),
+            );
         }
         omissions.sort();
-        (code, omissions)
-    }
-
-    pub fn get_widgets(&self) -> &Vec<LvWidget> {
-        &self.widgets
+        inventory.sort();
+        Generation {
+            tokens: code,
+            omissions,
+            inventory,
+        }
     }
 
     fn extract_widgets(functions: &[LvFunc]) -> CGResult<Vec<LvWidget>> {
@@ -437,7 +497,6 @@ impl CodeGen {
                 if f.name
                     .starts_with(format!("{}{}_", LIB_PREFIX, widget_name).as_str())
                     && f.is_method()
-                    && !Self::is_manually_implemented_method(widget_name, f)
                 {
                     ws.entry(widget_name.clone())
                         .or_insert_with(|| LvWidget {
@@ -485,7 +544,7 @@ impl CodeGen {
             .collect::<Vec<_>>()
     }
 
-    pub fn load_func_defs(bindgen_code: &str) -> CGResult<Vec<LvFunc>> {
+    fn load_func_defs(bindgen_code: &str) -> CGResult<Vec<LvFunc>> {
         let ast: syn::File = syn::parse_str(bindgen_code)?;
         let fns = ast
             .items
@@ -511,10 +570,6 @@ impl CodeGen {
             .collect::<Vec<LvFunc>>();
         Ok(fns)
     }
-
-    pub fn get_function_names(&self) -> CGResult<Vec<String>> {
-        Ok(self.functions.iter().map(|f| f.name.clone()).collect())
-    }
 }
 
 #[cfg(test)]
@@ -537,7 +592,17 @@ mod test {
         }"#,
         )
         .unwrap();
-        let (tokens, omissions) = cg.generate();
+        let crate::Generation {
+            tokens,
+            omissions,
+            inventory,
+        } = cg.generate();
+        assert_eq!(inventory.len(), 7);
+        assert!(inventory
+            .iter()
+            .any(|r| r.contains("label unsafe fn set_cb")));
+        assert!(inventory.iter().any(|r| r.ends_with("sys-only (variadic)")));
+        assert_eq!(inventory, cg.generate().inventory);
         let code = tokens.to_string();
         assert!(code.contains("unsafe fn set_cb"));
         assert!(code.contains("fn get_x (& self)"));

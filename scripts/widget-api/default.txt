@@ -1,0 +1,541 @@
+lv_animimg_create(* mut lv_obj_t) -> * mut lv_obj_t | animimg fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_animimg_delete(* mut lv_obj_t) -> bool | animimg fn delete (& mut self) -> bool
+lv_animimg_get_anim(* mut lv_obj_t) -> * mut lv_anim_t | animimg fn get_anim (& mut self) -> * mut rs_lvgl_sys :: lv_anim_t
+lv_animimg_get_duration(* mut lv_obj_t) -> u32 | animimg fn get_duration (& mut self) -> u32
+lv_animimg_get_repeat_count(* mut lv_obj_t) -> u32 | animimg fn get_repeat_count (& mut self) -> u32
+lv_animimg_get_src(* mut lv_obj_t) -> * mut * const cty :: c_void | sys-only (unsupported type)
+lv_animimg_get_src_count(* mut lv_obj_t) -> u8 | animimg fn get_src_count (& mut self) -> u8
+lv_animimg_set_completed_cb(* mut lv_obj_t, lv_anim_completed_cb_t) -> () | animimg unsafe fn set_completed_cb (& mut self , completed_cb : rs_lvgl_sys :: lv_anim_completed_cb_t) -> ()
+lv_animimg_set_duration(* mut lv_obj_t, u32) -> () | animimg fn set_duration (& mut self , duration : u32) -> ()
+lv_animimg_set_repeat_count(* mut lv_obj_t, u32) -> () | animimg fn set_repeat_count (& mut self , count : u32) -> ()
+lv_animimg_set_reverse_delay(* mut lv_obj_t, u32) -> () | animimg fn set_reverse_delay (& mut self , duration : u32) -> ()
+lv_animimg_set_reverse_duration(* mut lv_obj_t, u32) -> () | animimg fn set_reverse_duration (& mut self , duration : u32) -> ()
+lv_animimg_set_src(* mut lv_obj_t, * mut * const cty :: c_void, usize) -> () | sys-only (unsupported type)
+lv_animimg_set_src_reverse(* mut lv_obj_t, * mut * const cty :: c_void, usize) -> () | sys-only (unsupported type)
+lv_animimg_set_start_cb(* mut lv_obj_t, lv_anim_start_cb_t) -> () | animimg unsafe fn set_start_cb (& mut self , start_cb : rs_lvgl_sys :: lv_anim_start_cb_t) -> ()
+lv_animimg_start(* mut lv_obj_t) -> () | animimg fn start (& mut self) -> ()
+lv_arc_align_obj_to_angle(* const lv_obj_t, * mut lv_obj_t, i32) -> () | arc unsafe fn align_obj_to_angle (& self , obj_to_align : * mut rs_lvgl_sys :: lv_obj_t , r_offset : i32) -> ()
+lv_arc_bind_value(* mut lv_obj_t, * mut lv_subject_t) -> * mut lv_observer_t | arc unsafe fn bind_value (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_arc_create(* mut lv_obj_t) -> * mut lv_obj_t | arc fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_arc_get_angle_end(* mut lv_obj_t) -> lv_value_precise_t | handwritten
+lv_arc_get_angle_start(* mut lv_obj_t) -> lv_value_precise_t | handwritten
+lv_arc_get_bg_angle_end(* mut lv_obj_t) -> lv_value_precise_t | handwritten
+lv_arc_get_bg_angle_start(* mut lv_obj_t) -> lv_value_precise_t | handwritten
+lv_arc_get_change_rate(* mut lv_obj_t) -> u32 | handwritten
+lv_arc_get_knob_offset(* const lv_obj_t) -> i32 | handwritten
+lv_arc_get_max_value(* const lv_obj_t) -> i32 | handwritten
+lv_arc_get_min_value(* const lv_obj_t) -> i32 | handwritten
+lv_arc_get_mode(* const lv_obj_t) -> lv_arc_mode_t | handwritten
+lv_arc_get_rotation(* const lv_obj_t) -> i32 | handwritten
+lv_arc_get_value(* const lv_obj_t) -> i32 | handwritten
+lv_arc_rotate_obj_to_angle(* const lv_obj_t, * mut lv_obj_t, i32) -> () | arc unsafe fn rotate_obj_to_angle (& self , obj_to_rotate : * mut rs_lvgl_sys :: lv_obj_t , r_offset : i32) -> ()
+lv_arc_set_angles(* mut lv_obj_t, lv_value_precise_t, lv_value_precise_t) -> () | handwritten
+lv_arc_set_bg_angles(* mut lv_obj_t, lv_value_precise_t, lv_value_precise_t) -> () | handwritten
+lv_arc_set_bg_end_angle(* mut lv_obj_t, lv_value_precise_t) -> () | handwritten
+lv_arc_set_bg_start_angle(* mut lv_obj_t, lv_value_precise_t) -> () | handwritten
+lv_arc_set_change_rate(* mut lv_obj_t, u32) -> () | handwritten
+lv_arc_set_end_angle(* mut lv_obj_t, lv_value_precise_t) -> () | handwritten
+lv_arc_set_knob_offset(* mut lv_obj_t, i32) -> () | handwritten
+lv_arc_set_max_value(* mut lv_obj_t, i32) -> () | arc fn set_max_value (& mut self , max : i32) -> ()
+lv_arc_set_min_value(* mut lv_obj_t, i32) -> () | arc fn set_min_value (& mut self , min : i32) -> ()
+lv_arc_set_mode(* mut lv_obj_t, lv_arc_mode_t) -> () | handwritten
+lv_arc_set_range(* mut lv_obj_t, i32, i32) -> () | handwritten
+lv_arc_set_rotation(* mut lv_obj_t, i32) -> () | handwritten
+lv_arc_set_start_angle(* mut lv_obj_t, lv_value_precise_t) -> () | handwritten
+lv_arc_set_value(* mut lv_obj_t, i32) -> () | handwritten
+lv_arclabel_create(* mut lv_obj_t) -> * mut lv_obj_t | arclabel fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_arclabel_get_angle_size(* mut lv_obj_t) -> lv_value_precise_t | arclabel fn get_angle_size (& mut self) -> rs_lvgl_sys :: lv_value_precise_t
+lv_arclabel_get_angle_start(* mut lv_obj_t) -> lv_value_precise_t | arclabel fn get_angle_start (& mut self) -> rs_lvgl_sys :: lv_value_precise_t
+lv_arclabel_get_center_offset_x(* mut lv_obj_t) -> u32 | arclabel fn get_center_offset_x (& mut self) -> u32
+lv_arclabel_get_center_offset_y(* mut lv_obj_t) -> u32 | arclabel fn get_center_offset_y (& mut self) -> u32
+lv_arclabel_get_dir(* const lv_obj_t) -> lv_arclabel_dir_t | arclabel fn get_dir (& self) -> rs_lvgl_sys :: lv_arclabel_dir_t
+lv_arclabel_get_end_overlap(* mut lv_obj_t) -> bool | arclabel fn get_end_overlap (& mut self) -> bool
+lv_arclabel_get_overflow(* mut lv_obj_t) -> lv_arclabel_overflow_t | arclabel fn get_overflow (& mut self) -> rs_lvgl_sys :: lv_arclabel_overflow_t
+lv_arclabel_get_radius(* mut lv_obj_t) -> u32 | arclabel fn get_radius (& mut self) -> u32
+lv_arclabel_get_recolor(* mut lv_obj_t) -> bool | arclabel fn get_recolor (& mut self) -> bool
+lv_arclabel_get_text_angle(* mut lv_obj_t) -> lv_value_precise_t | arclabel fn get_text_angle (& mut self) -> rs_lvgl_sys :: lv_value_precise_t
+lv_arclabel_get_text_horizontal_align(* mut lv_obj_t) -> lv_arclabel_text_align_t | arclabel fn get_text_horizontal_align (& mut self) -> rs_lvgl_sys :: lv_arclabel_text_align_t
+lv_arclabel_get_text_vertical_align(* mut lv_obj_t) -> lv_arclabel_text_align_t | arclabel fn get_text_vertical_align (& mut self) -> rs_lvgl_sys :: lv_arclabel_text_align_t
+lv_arclabel_set_angle_size(* mut lv_obj_t, lv_value_precise_t) -> () | arclabel fn set_angle_size (& mut self , size : rs_lvgl_sys :: lv_value_precise_t) -> ()
+lv_arclabel_set_angle_start(* mut lv_obj_t, lv_value_precise_t) -> () | arclabel fn set_angle_start (& mut self , start : rs_lvgl_sys :: lv_value_precise_t) -> ()
+lv_arclabel_set_center_offset_x(* mut lv_obj_t, u32) -> () | arclabel fn set_center_offset_x (& mut self , x : u32) -> ()
+lv_arclabel_set_center_offset_y(* mut lv_obj_t, u32) -> () | arclabel fn set_center_offset_y (& mut self , y : u32) -> ()
+lv_arclabel_set_dir(* mut lv_obj_t, lv_arclabel_dir_t) -> () | arclabel fn set_dir (& mut self , dir : rs_lvgl_sys :: lv_arclabel_dir_t) -> ()
+lv_arclabel_set_end_overlap(* mut lv_obj_t, bool) -> () | arclabel fn set_end_overlap (& mut self , overlap : bool) -> ()
+lv_arclabel_set_offset(* mut lv_obj_t, i32) -> () | arclabel fn set_offset (& mut self , offset : i32) -> ()
+lv_arclabel_set_overflow(* mut lv_obj_t, lv_arclabel_overflow_t) -> () | arclabel fn set_overflow (& mut self , overflow : rs_lvgl_sys :: lv_arclabel_overflow_t) -> ()
+lv_arclabel_set_radius(* mut lv_obj_t, u32) -> () | arclabel fn set_radius (& mut self , radius : u32) -> ()
+lv_arclabel_set_recolor(* mut lv_obj_t, bool) -> () | arclabel fn set_recolor (& mut self , en : bool) -> ()
+lv_arclabel_set_text(* mut lv_obj_t, * const cty :: c_char) -> () | arclabel fn set_text (& mut self , text : & cstr_core :: CStr) -> ()
+lv_arclabel_set_text_fmt(* mut lv_obj_t, * const cty :: c_char, ...) -> () | sys-only (variadic)
+lv_arclabel_set_text_horizontal_align(* mut lv_obj_t, lv_arclabel_text_align_t) -> () | arclabel fn set_text_horizontal_align (& mut self , align : rs_lvgl_sys :: lv_arclabel_text_align_t) -> ()
+lv_arclabel_set_text_static(* mut lv_obj_t, * const cty :: c_char) -> () | arclabel fn set_text_static (& mut self , text : & 'static cstr_core :: CStr) -> ()
+lv_arclabel_set_text_vertical_align(* mut lv_obj_t, lv_arclabel_text_align_t) -> () | arclabel fn set_text_vertical_align (& mut self , align : rs_lvgl_sys :: lv_arclabel_text_align_t) -> ()
+lv_bar_bind_value(* mut lv_obj_t, * mut lv_subject_t) -> * mut lv_observer_t | bar unsafe fn bind_value (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_bar_create(* mut lv_obj_t) -> * mut lv_obj_t | bar fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_bar_get_max_value(* const lv_obj_t) -> i32 | handwritten
+lv_bar_get_min_value(* const lv_obj_t) -> i32 | handwritten
+lv_bar_get_mode(* mut lv_obj_t) -> lv_bar_mode_t | handwritten
+lv_bar_get_orientation(* mut lv_obj_t) -> lv_bar_orientation_t | handwritten
+lv_bar_get_start_value(* const lv_obj_t) -> i32 | bar fn get_start_value (& self) -> i32
+lv_bar_get_value(* const lv_obj_t) -> i32 | handwritten
+lv_bar_is_symmetrical(* mut lv_obj_t) -> bool | bar fn is_symmetrical (& mut self) -> bool
+lv_bar_set_max_value(* mut lv_obj_t, i32) -> () | bar fn set_max_value (& mut self , max : i32) -> ()
+lv_bar_set_min_value(* mut lv_obj_t, i32) -> () | bar fn set_min_value (& mut self , min : i32) -> ()
+lv_bar_set_mode(* mut lv_obj_t, lv_bar_mode_t) -> () | handwritten
+lv_bar_set_orientation(* mut lv_obj_t, lv_bar_orientation_t) -> () | handwritten
+lv_bar_set_range(* mut lv_obj_t, i32, i32) -> () | handwritten
+lv_bar_set_start_value(* mut lv_obj_t, i32, lv_anim_enable_t) -> () | bar fn set_start_value (& mut self , start_value : i32 , anim : rs_lvgl_sys :: lv_anim_enable_t) -> ()
+lv_bar_set_value(* mut lv_obj_t, i32, lv_anim_enable_t) -> () | handwritten
+lv_button_create(* mut lv_obj_t) -> * mut lv_obj_t | button fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_buttonmatrix_clear_button_ctrl(* mut lv_obj_t, u32, lv_buttonmatrix_ctrl_t) -> () | buttonmatrix fn clear_button_ctrl (& mut self , btn_id : u32 , ctrl : rs_lvgl_sys :: lv_buttonmatrix_ctrl_t) -> ()
+lv_buttonmatrix_clear_button_ctrl_all(* mut lv_obj_t, lv_buttonmatrix_ctrl_t) -> () | buttonmatrix fn clear_button_ctrl_all (& mut self , ctrl : rs_lvgl_sys :: lv_buttonmatrix_ctrl_t) -> ()
+lv_buttonmatrix_create(* mut lv_obj_t) -> * mut lv_obj_t | buttonmatrix fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_buttonmatrix_get_button_text(* const lv_obj_t, u32) -> * const cty :: c_char | buttonmatrix fn get_button_text (& self , btn_id : u32) -> * const cty :: c_char
+lv_buttonmatrix_get_map(* const lv_obj_t) -> * const * const cty :: c_char | sys-only (unsupported type)
+lv_buttonmatrix_get_one_checked(* const lv_obj_t) -> bool | buttonmatrix fn get_one_checked (& self) -> bool
+lv_buttonmatrix_get_selected_button(* const lv_obj_t) -> u32 | buttonmatrix fn get_selected_button (& self) -> u32
+lv_buttonmatrix_has_button_ctrl(* mut lv_obj_t, u32, lv_buttonmatrix_ctrl_t) -> bool | buttonmatrix fn has_button_ctrl (& mut self , btn_id : u32 , ctrl : rs_lvgl_sys :: lv_buttonmatrix_ctrl_t) -> bool
+lv_buttonmatrix_set_button_ctrl(* mut lv_obj_t, u32, lv_buttonmatrix_ctrl_t) -> () | buttonmatrix fn set_button_ctrl (& mut self , btn_id : u32 , ctrl : rs_lvgl_sys :: lv_buttonmatrix_ctrl_t) -> ()
+lv_buttonmatrix_set_button_ctrl_all(* mut lv_obj_t, lv_buttonmatrix_ctrl_t) -> () | buttonmatrix fn set_button_ctrl_all (& mut self , ctrl : rs_lvgl_sys :: lv_buttonmatrix_ctrl_t) -> ()
+lv_buttonmatrix_set_button_width(* mut lv_obj_t, u32, u32) -> () | buttonmatrix fn set_button_width (& mut self , btn_id : u32 , width : u32) -> ()
+lv_buttonmatrix_set_ctrl_map(* mut lv_obj_t, * const lv_buttonmatrix_ctrl_t) -> () | buttonmatrix unsafe fn set_ctrl_map (& mut self , ctrl_map : * const rs_lvgl_sys :: lv_buttonmatrix_ctrl_t) -> ()
+lv_buttonmatrix_set_map(* mut lv_obj_t, * const * const cty :: c_char) -> () | sys-only (unsupported type)
+lv_buttonmatrix_set_one_checked(* mut lv_obj_t, bool) -> () | buttonmatrix fn set_one_checked (& mut self , en : bool) -> ()
+lv_buttonmatrix_set_selected_button(* mut lv_obj_t, u32) -> () | buttonmatrix fn set_selected_button (& mut self , btn_id : u32) -> ()
+lv_calendar_add_header_arrow(* mut lv_obj_t) -> * mut lv_obj_t | calendar fn add_header_arrow (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_calendar_add_header_dropdown(* mut lv_obj_t) -> * mut lv_obj_t | calendar fn add_header_dropdown (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_calendar_create(* mut lv_obj_t) -> * mut lv_obj_t | calendar fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_calendar_get_btnmatrix(* const lv_obj_t) -> * mut lv_obj_t | calendar fn get_btnmatrix (& self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_calendar_get_highlighted_dates(* const lv_obj_t) -> * mut lv_calendar_date_t | calendar fn get_highlighted_dates (& self) -> * mut rs_lvgl_sys :: lv_calendar_date_t
+lv_calendar_get_highlighted_dates_num(* const lv_obj_t) -> usize | sys-only (unsupported type)
+lv_calendar_get_pressed_date(* const lv_obj_t, * mut lv_calendar_date_t) -> lv_result_t | calendar unsafe fn get_pressed_date (& self , date : * mut rs_lvgl_sys :: lv_calendar_date_t) -> rs_lvgl_sys :: lv_result_t
+lv_calendar_get_showed_date(* const lv_obj_t) -> * const lv_calendar_date_t | calendar fn get_showed_date (& self) -> * const rs_lvgl_sys :: lv_calendar_date_t
+lv_calendar_get_today_date(* const lv_obj_t) -> * const lv_calendar_date_t | calendar fn get_today_date (& self) -> * const rs_lvgl_sys :: lv_calendar_date_t
+lv_calendar_header_dropdown_set_year_list(* mut lv_obj_t, * const cty :: c_char) -> () | calendar unsafe fn header_dropdown_set_year_list (& mut self , years_list : & cstr_core :: CStr) -> ()
+lv_calendar_set_day_names(* mut lv_obj_t, * mut * const cty :: c_char) -> () | sys-only (unsupported type)
+lv_calendar_set_highlighted_dates(* mut lv_obj_t, * mut lv_calendar_date_t, usize) -> () | sys-only (unsupported type)
+lv_calendar_set_month_shown(* mut lv_obj_t, u32, u32) -> () | calendar fn set_month_shown (& mut self , year : u32 , month : u32) -> ()
+lv_calendar_set_shown_month(* mut lv_obj_t, u32) -> () | calendar fn set_shown_month (& mut self , month : u32) -> ()
+lv_calendar_set_shown_year(* mut lv_obj_t, u32) -> () | calendar fn set_shown_year (& mut self , year : u32) -> ()
+lv_calendar_set_today_date(* mut lv_obj_t, u32, u32, u32) -> () | calendar fn set_today_date (& mut self , year : u32 , month : u32 , day : u32) -> ()
+lv_calendar_set_today_day(* mut lv_obj_t, u32) -> () | calendar fn set_today_day (& mut self , day : u32) -> ()
+lv_calendar_set_today_month(* mut lv_obj_t, u32) -> () | calendar fn set_today_month (& mut self , month : u32) -> ()
+lv_calendar_set_today_year(* mut lv_obj_t, u32) -> () | calendar fn set_today_year (& mut self , year : u32) -> ()
+lv_canvas_copy_buf(* mut lv_obj_t, * const lv_area_t, * mut lv_draw_buf_t, * const lv_area_t) -> () | canvas unsafe fn copy_buf (& mut self , canvas_area : * const rs_lvgl_sys :: lv_area_t , src_buf : * mut rs_lvgl_sys :: lv_draw_buf_t , src_area : * const rs_lvgl_sys :: lv_area_t) -> ()
+lv_canvas_create(* mut lv_obj_t) -> * mut lv_obj_t | canvas fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_canvas_fill_bg(* mut lv_obj_t, lv_color_t, lv_opa_t) -> () | canvas fn fill_bg (& mut self , color : rs_lvgl_sys :: lv_color_t , opa : rs_lvgl_sys :: lv_opa_t) -> ()
+lv_canvas_finish_layer(* mut lv_obj_t, * mut lv_layer_t) -> () | canvas unsafe fn finish_layer (& mut self , layer : * mut rs_lvgl_sys :: lv_layer_t) -> ()
+lv_canvas_get_buf(* mut lv_obj_t) -> * const cty :: c_void | sys-only (unsupported type)
+lv_canvas_get_draw_buf(* mut lv_obj_t) -> * mut lv_draw_buf_t | canvas fn get_draw_buf (& mut self) -> * mut rs_lvgl_sys :: lv_draw_buf_t
+lv_canvas_get_image(* mut lv_obj_t) -> * mut lv_image_dsc_t | canvas fn get_image (& mut self) -> * mut rs_lvgl_sys :: lv_image_dsc_t
+lv_canvas_get_px(* mut lv_obj_t, i32, i32) -> lv_color32_t | canvas fn get_px (& mut self , x : i32 , y : i32) -> rs_lvgl_sys :: lv_color32_t
+lv_canvas_init_layer(* mut lv_obj_t, * mut lv_layer_t) -> () | canvas unsafe fn init_layer (& mut self , layer : * mut rs_lvgl_sys :: lv_layer_t) -> ()
+lv_canvas_set_buffer(* mut lv_obj_t, * mut cty :: c_void, i32, i32, lv_color_format_t) -> () | sys-only (unsupported type)
+lv_canvas_set_draw_buf(* mut lv_obj_t, * mut lv_draw_buf_t) -> () | canvas unsafe fn set_draw_buf (& mut self , draw_buf : * mut rs_lvgl_sys :: lv_draw_buf_t) -> ()
+lv_canvas_set_palette(* mut lv_obj_t, u8, lv_color32_t) -> () | canvas fn set_palette (& mut self , index : u8 , color : rs_lvgl_sys :: lv_color32_t) -> ()
+lv_canvas_set_px(* mut lv_obj_t, i32, i32, lv_color_t, lv_opa_t) -> () | canvas fn set_px (& mut self , x : i32 , y : i32 , color : rs_lvgl_sys :: lv_color_t , opa : rs_lvgl_sys :: lv_opa_t) -> ()
+lv_chart_add_cursor(* mut lv_obj_t, lv_color_t, lv_dir_t) -> * mut lv_chart_cursor_t | chart fn add_cursor (& mut self , color : rs_lvgl_sys :: lv_color_t , dir : rs_lvgl_sys :: lv_dir_t) -> * mut rs_lvgl_sys :: lv_chart_cursor_t
+lv_chart_add_series(* mut lv_obj_t, lv_color_t, lv_chart_axis_t) -> * mut lv_chart_series_t | chart fn add_series (& mut self , color : rs_lvgl_sys :: lv_color_t , axis : rs_lvgl_sys :: lv_chart_axis_t) -> * mut rs_lvgl_sys :: lv_chart_series_t
+lv_chart_create(* mut lv_obj_t) -> * mut lv_obj_t | chart fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_chart_get_cursor_point(* mut lv_obj_t, * mut lv_chart_cursor_t) -> lv_point_t | chart unsafe fn get_cursor_point (& mut self , cursor : * mut rs_lvgl_sys :: lv_chart_cursor_t) -> rs_lvgl_sys :: lv_point_t
+lv_chart_get_first_point_center_offset(* mut lv_obj_t) -> i32 | chart fn get_first_point_center_offset (& mut self) -> i32
+lv_chart_get_hor_div_line_count(* const lv_obj_t) -> u32 | chart fn get_hor_div_line_count (& self) -> u32
+lv_chart_get_point_count(* const lv_obj_t) -> u32 | chart fn get_point_count (& self) -> u32
+lv_chart_get_point_pos_by_id(* mut lv_obj_t, * mut lv_chart_series_t, u32, * mut lv_point_t) -> () | chart unsafe fn get_point_pos_by_id (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , id : u32 , p_out : * mut rs_lvgl_sys :: lv_point_t) -> ()
+lv_chart_get_pressed_point(* const lv_obj_t) -> u32 | chart fn get_pressed_point (& self) -> u32
+lv_chart_get_series_color(* mut lv_obj_t, * const lv_chart_series_t) -> lv_color_t | chart unsafe fn get_series_color (& mut self , series : * const rs_lvgl_sys :: lv_chart_series_t) -> rs_lvgl_sys :: lv_color_t
+lv_chart_get_series_next(* const lv_obj_t, * const lv_chart_series_t) -> * mut lv_chart_series_t | chart unsafe fn get_series_next (& self , ser : * const rs_lvgl_sys :: lv_chart_series_t) -> * mut rs_lvgl_sys :: lv_chart_series_t
+lv_chart_get_series_x_array(* const lv_obj_t, * mut lv_chart_series_t) -> * mut i32 | chart unsafe fn get_series_x_array (& self , ser : * mut rs_lvgl_sys :: lv_chart_series_t) -> * mut i32
+lv_chart_get_series_y_array(* const lv_obj_t, * mut lv_chart_series_t) -> * mut i32 | chart unsafe fn get_series_y_array (& self , ser : * mut rs_lvgl_sys :: lv_chart_series_t) -> * mut i32
+lv_chart_get_type(* const lv_obj_t) -> lv_chart_type_t | chart fn get_type (& self) -> rs_lvgl_sys :: lv_chart_type_t
+lv_chart_get_update_mode(* const lv_obj_t) -> lv_chart_update_mode_t | chart fn get_update_mode (& self) -> rs_lvgl_sys :: lv_chart_update_mode_t
+lv_chart_get_ver_div_line_count(* const lv_obj_t) -> u32 | chart fn get_ver_div_line_count (& self) -> u32
+lv_chart_get_x_start_point(* const lv_obj_t, * mut lv_chart_series_t) -> u32 | chart unsafe fn get_x_start_point (& self , ser : * mut rs_lvgl_sys :: lv_chart_series_t) -> u32
+lv_chart_hide_series(* mut lv_obj_t, * mut lv_chart_series_t, bool) -> () | chart unsafe fn hide_series (& mut self , series : * mut rs_lvgl_sys :: lv_chart_series_t , hide : bool) -> ()
+lv_chart_refresh(* mut lv_obj_t) -> () | chart fn refresh (& mut self) -> ()
+lv_chart_remove_cursor(* mut lv_obj_t, * mut lv_chart_cursor_t) -> () | chart unsafe fn remove_cursor (& mut self , cursor : * mut rs_lvgl_sys :: lv_chart_cursor_t) -> ()
+lv_chart_remove_series(* mut lv_obj_t, * mut lv_chart_series_t) -> () | chart unsafe fn remove_series (& mut self , series : * mut rs_lvgl_sys :: lv_chart_series_t) -> ()
+lv_chart_set_all_values(* mut lv_obj_t, * mut lv_chart_series_t, i32) -> () | chart unsafe fn set_all_values (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , value : i32) -> ()
+lv_chart_set_axis_max_value(* mut lv_obj_t, lv_chart_axis_t, i32) -> () | chart fn set_axis_max_value (& mut self , axis : rs_lvgl_sys :: lv_chart_axis_t , max : i32) -> ()
+lv_chart_set_axis_min_value(* mut lv_obj_t, lv_chart_axis_t, i32) -> () | chart fn set_axis_min_value (& mut self , axis : rs_lvgl_sys :: lv_chart_axis_t , min : i32) -> ()
+lv_chart_set_axis_range(* mut lv_obj_t, lv_chart_axis_t, i32, i32) -> () | chart fn set_axis_range (& mut self , axis : rs_lvgl_sys :: lv_chart_axis_t , min : i32 , max : i32) -> ()
+lv_chart_set_cursor_point(* mut lv_obj_t, * mut lv_chart_cursor_t, * mut lv_chart_series_t, u32) -> () | chart unsafe fn set_cursor_point (& mut self , cursor : * mut rs_lvgl_sys :: lv_chart_cursor_t , ser : * mut rs_lvgl_sys :: lv_chart_series_t , point_id : u32) -> ()
+lv_chart_set_cursor_pos(* mut lv_obj_t, * mut lv_chart_cursor_t, * mut lv_point_t) -> () | chart unsafe fn set_cursor_pos (& mut self , cursor : * mut rs_lvgl_sys :: lv_chart_cursor_t , pos : * mut rs_lvgl_sys :: lv_point_t) -> ()
+lv_chart_set_cursor_pos_x(* mut lv_obj_t, * mut lv_chart_cursor_t, i32) -> () | chart unsafe fn set_cursor_pos_x (& mut self , cursor : * mut rs_lvgl_sys :: lv_chart_cursor_t , x : i32) -> ()
+lv_chart_set_cursor_pos_y(* mut lv_obj_t, * mut lv_chart_cursor_t, i32) -> () | chart unsafe fn set_cursor_pos_y (& mut self , cursor : * mut rs_lvgl_sys :: lv_chart_cursor_t , y : i32) -> ()
+lv_chart_set_div_line_count(* mut lv_obj_t, u32, u32) -> () | chart fn set_div_line_count (& mut self , hdiv : u32 , vdiv : u32) -> ()
+lv_chart_set_hor_div_line_count(* mut lv_obj_t, u32) -> () | chart fn set_hor_div_line_count (& mut self , cnt : u32) -> ()
+lv_chart_set_next_value(* mut lv_obj_t, * mut lv_chart_series_t, i32) -> () | chart unsafe fn set_next_value (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , value : i32) -> ()
+lv_chart_set_next_value2(* mut lv_obj_t, * mut lv_chart_series_t, i32, i32) -> () | chart unsafe fn set_next_value2 (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , x_value : i32 , y_value : i32) -> ()
+lv_chart_set_point_count(* mut lv_obj_t, u32) -> () | chart fn set_point_count (& mut self , cnt : u32) -> ()
+lv_chart_set_series_color(* mut lv_obj_t, * mut lv_chart_series_t, lv_color_t) -> () | chart unsafe fn set_series_color (& mut self , series : * mut rs_lvgl_sys :: lv_chart_series_t , color : rs_lvgl_sys :: lv_color_t) -> ()
+lv_chart_set_series_ext_x_array(* mut lv_obj_t, * mut lv_chart_series_t, * mut i32) -> () | chart unsafe fn set_series_ext_x_array (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , array : * mut i32) -> ()
+lv_chart_set_series_ext_y_array(* mut lv_obj_t, * mut lv_chart_series_t, * mut i32) -> () | chart unsafe fn set_series_ext_y_array (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , array : * mut i32) -> ()
+lv_chart_set_series_value_by_id(* mut lv_obj_t, * mut lv_chart_series_t, u32, i32) -> () | chart unsafe fn set_series_value_by_id (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , id : u32 , value : i32) -> ()
+lv_chart_set_series_value_by_id2(* mut lv_obj_t, * mut lv_chart_series_t, u32, i32, i32) -> () | chart unsafe fn set_series_value_by_id2 (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , id : u32 , x_value : i32 , y_value : i32) -> ()
+lv_chart_set_series_values(* mut lv_obj_t, * mut lv_chart_series_t, * const i32, usize) -> () | sys-only (unsupported type)
+lv_chart_set_series_values2(* mut lv_obj_t, * mut lv_chart_series_t, * const i32, * const i32, usize) -> () | sys-only (unsupported type)
+lv_chart_set_type(* mut lv_obj_t, lv_chart_type_t) -> () | chart fn set_type (& mut self , type_ : rs_lvgl_sys :: lv_chart_type_t) -> ()
+lv_chart_set_update_mode(* mut lv_obj_t, lv_chart_update_mode_t) -> () | chart fn set_update_mode (& mut self , update_mode : rs_lvgl_sys :: lv_chart_update_mode_t) -> ()
+lv_chart_set_ver_div_line_count(* mut lv_obj_t, u32) -> () | chart fn set_ver_div_line_count (& mut self , cnt : u32) -> ()
+lv_chart_set_x_start_point(* mut lv_obj_t, * mut lv_chart_series_t, u32) -> () | chart unsafe fn set_x_start_point (& mut self , ser : * mut rs_lvgl_sys :: lv_chart_series_t , id : u32) -> ()
+lv_checkbox_create(* mut lv_obj_t) -> * mut lv_obj_t | checkbox fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_checkbox_get_text(* const lv_obj_t) -> * const cty :: c_char | checkbox fn get_text (& self) -> * const cty :: c_char
+lv_checkbox_set_text(* mut lv_obj_t, * const cty :: c_char) -> () | checkbox fn set_text (& mut self , txt : & cstr_core :: CStr) -> ()
+lv_checkbox_set_text_static(* mut lv_obj_t, * const cty :: c_char) -> () | checkbox fn set_text_static (& mut self , txt : & 'static cstr_core :: CStr) -> ()
+lv_dropdown_add_option(* mut lv_obj_t, * const cty :: c_char, u32) -> () | dropdown unsafe fn add_option (& mut self , option : & cstr_core :: CStr , pos : u32) -> ()
+lv_dropdown_bind_value(* mut lv_obj_t, * mut lv_subject_t) -> * mut lv_observer_t | dropdown unsafe fn bind_value (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_dropdown_clear_options(* mut lv_obj_t) -> () | dropdown fn clear_options (& mut self) -> ()
+lv_dropdown_close(* mut lv_obj_t) -> () | dropdown fn close (& mut self) -> ()
+lv_dropdown_create(* mut lv_obj_t) -> * mut lv_obj_t | dropdown fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_dropdown_get_dir(* const lv_obj_t) -> lv_dir_t | dropdown fn get_dir (& self) -> rs_lvgl_sys :: lv_dir_t
+lv_dropdown_get_list(* mut lv_obj_t) -> * mut lv_obj_t | dropdown fn get_list (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_dropdown_get_option_count(* const lv_obj_t) -> u32 | dropdown fn get_option_count (& self) -> u32
+lv_dropdown_get_option_index(* mut lv_obj_t, * const cty :: c_char) -> i32 | dropdown fn get_option_index (& mut self , option : & cstr_core :: CStr) -> i32
+lv_dropdown_get_options(* const lv_obj_t) -> * const cty :: c_char | dropdown fn get_options (& self) -> * const cty :: c_char
+lv_dropdown_get_selected(* const lv_obj_t) -> u32 | dropdown fn get_selected (& self) -> u32
+lv_dropdown_get_selected_highlight(* mut lv_obj_t) -> bool | dropdown fn get_selected_highlight (& mut self) -> bool
+lv_dropdown_get_selected_str(* const lv_obj_t, * mut cty :: c_char, u32) -> () | dropdown unsafe fn get_selected_str (& self , buf : * mut cty :: c_char , buf_size : u32) -> ()
+lv_dropdown_get_symbol(* mut lv_obj_t) -> * const cty :: c_char | dropdown fn get_symbol (& mut self) -> * const cty :: c_char
+lv_dropdown_get_text(* mut lv_obj_t) -> * const cty :: c_char | dropdown fn get_text (& mut self) -> * const cty :: c_char
+lv_dropdown_is_open(* mut lv_obj_t) -> bool | dropdown fn is_open (& mut self) -> bool
+lv_dropdown_open(* mut lv_obj_t) -> () | dropdown fn open (& mut self) -> ()
+lv_dropdown_set_dir(* mut lv_obj_t, lv_dir_t) -> () | dropdown fn set_dir (& mut self , dir : rs_lvgl_sys :: lv_dir_t) -> ()
+lv_dropdown_set_options(* mut lv_obj_t, * const cty :: c_char) -> () | dropdown fn set_options (& mut self , options : & cstr_core :: CStr) -> ()
+lv_dropdown_set_options_static(* mut lv_obj_t, * const cty :: c_char) -> () | dropdown fn set_options_static (& mut self , options : & 'static cstr_core :: CStr) -> ()
+lv_dropdown_set_selected(* mut lv_obj_t, u32) -> () | dropdown fn set_selected (& mut self , sel_opt : u32) -> ()
+lv_dropdown_set_selected_highlight(* mut lv_obj_t, bool) -> () | dropdown fn set_selected_highlight (& mut self , en : bool) -> ()
+lv_dropdown_set_symbol(* mut lv_obj_t, * const cty :: c_void) -> () | sys-only (unsupported type)
+lv_dropdown_set_text(* mut lv_obj_t, * const cty :: c_char) -> () | dropdown fn set_text (& mut self , text : & cstr_core :: CStr) -> ()
+lv_dropdown_set_text_static(* mut lv_obj_t, * const cty :: c_char) -> () | dropdown fn set_text_static (& mut self , text : & 'static cstr_core :: CStr) -> ()
+lv_image_bind_src(* mut lv_obj_t, * mut lv_subject_t) -> * mut lv_observer_t | image unsafe fn bind_src (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_image_create(* mut lv_obj_t) -> * mut lv_obj_t | image fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_image_get_antialias(* mut lv_obj_t) -> bool | image fn get_antialias (& mut self) -> bool
+lv_image_get_bitmap_map_src(* mut lv_obj_t) -> * const lv_image_dsc_t | image fn get_bitmap_map_src (& mut self) -> * const rs_lvgl_sys :: lv_image_dsc_t
+lv_image_get_blend_mode(* mut lv_obj_t) -> lv_blend_mode_t | image fn get_blend_mode (& mut self) -> rs_lvgl_sys :: lv_blend_mode_t
+lv_image_get_inner_align(* mut lv_obj_t) -> lv_image_align_t | image fn get_inner_align (& mut self) -> rs_lvgl_sys :: lv_image_align_t
+lv_image_get_offset_x(* mut lv_obj_t) -> i32 | image fn get_offset_x (& mut self) -> i32
+lv_image_get_offset_y(* mut lv_obj_t) -> i32 | image fn get_offset_y (& mut self) -> i32
+lv_image_get_pivot(* mut lv_obj_t, * mut lv_point_t) -> () | image unsafe fn get_pivot (& mut self , pivot : * mut rs_lvgl_sys :: lv_point_t) -> ()
+lv_image_get_rotation(* mut lv_obj_t) -> i32 | image fn get_rotation (& mut self) -> i32
+lv_image_get_scale(* mut lv_obj_t) -> i32 | image fn get_scale (& mut self) -> i32
+lv_image_get_scale_x(* mut lv_obj_t) -> i32 | image fn get_scale_x (& mut self) -> i32
+lv_image_get_scale_y(* mut lv_obj_t) -> i32 | image fn get_scale_y (& mut self) -> i32
+lv_image_get_src(* mut lv_obj_t) -> * const cty :: c_void | sys-only (unsupported type)
+lv_image_get_src_height(* mut lv_obj_t) -> i32 | image fn get_src_height (& mut self) -> i32
+lv_image_get_src_width(* mut lv_obj_t) -> i32 | image fn get_src_width (& mut self) -> i32
+lv_image_get_transformed_height(* mut lv_obj_t) -> i32 | image fn get_transformed_height (& mut self) -> i32
+lv_image_get_transformed_width(* mut lv_obj_t) -> i32 | image fn get_transformed_width (& mut self) -> i32
+lv_image_set_antialias(* mut lv_obj_t, bool) -> () | image fn set_antialias (& mut self , antialias : bool) -> ()
+lv_image_set_bitmap_map_src(* mut lv_obj_t, * const lv_image_dsc_t) -> () | image unsafe fn set_bitmap_map_src (& mut self , src : * const rs_lvgl_sys :: lv_image_dsc_t) -> ()
+lv_image_set_blend_mode(* mut lv_obj_t, lv_blend_mode_t) -> () | image fn set_blend_mode (& mut self , blend_mode : rs_lvgl_sys :: lv_blend_mode_t) -> ()
+lv_image_set_inner_align(* mut lv_obj_t, lv_image_align_t) -> () | image fn set_inner_align (& mut self , align : rs_lvgl_sys :: lv_image_align_t) -> ()
+lv_image_set_offset_x(* mut lv_obj_t, i32) -> () | image fn set_offset_x (& mut self , x : i32) -> ()
+lv_image_set_offset_y(* mut lv_obj_t, i32) -> () | image fn set_offset_y (& mut self , y : i32) -> ()
+lv_image_set_pivot(* mut lv_obj_t, i32, i32) -> () | image fn set_pivot (& mut self , x : i32 , y : i32) -> ()
+lv_image_set_pivot_x(* mut lv_obj_t, i32) -> () | image fn set_pivot_x (& mut self , x : i32) -> ()
+lv_image_set_pivot_y(* mut lv_obj_t, i32) -> () | image fn set_pivot_y (& mut self , y : i32) -> ()
+lv_image_set_rotation(* mut lv_obj_t, i32) -> () | image fn set_rotation (& mut self , angle : i32) -> ()
+lv_image_set_scale(* mut lv_obj_t, u32) -> () | image fn set_scale (& mut self , zoom : u32) -> ()
+lv_image_set_scale_x(* mut lv_obj_t, u32) -> () | image fn set_scale_x (& mut self , zoom : u32) -> ()
+lv_image_set_scale_y(* mut lv_obj_t, u32) -> () | image fn set_scale_y (& mut self , zoom : u32) -> ()
+lv_image_set_src(* mut lv_obj_t, * const cty :: c_void) -> () | sys-only (unsupported type)
+lv_imagebutton_create(* mut lv_obj_t) -> * mut lv_obj_t | imagebutton fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_imagebutton_get_src_left(* mut lv_obj_t, lv_imagebutton_state_t) -> * const cty :: c_void | sys-only (unsupported type)
+lv_imagebutton_get_src_middle(* mut lv_obj_t, lv_imagebutton_state_t) -> * const cty :: c_void | sys-only (unsupported type)
+lv_imagebutton_get_src_right(* mut lv_obj_t, lv_imagebutton_state_t) -> * const cty :: c_void | sys-only (unsupported type)
+lv_imagebutton_set_src(* mut lv_obj_t, lv_imagebutton_state_t, * const cty :: c_void, * const cty :: c_void, * const cty :: c_void) -> () | sys-only (unsupported type)
+lv_imagebutton_set_src_left(* mut lv_obj_t, lv_imagebutton_state_t, * const cty :: c_void) -> () | sys-only (unsupported type)
+lv_imagebutton_set_src_mid(* mut lv_obj_t, lv_imagebutton_state_t, * const cty :: c_void) -> () | sys-only (unsupported type)
+lv_imagebutton_set_src_right(* mut lv_obj_t, lv_imagebutton_state_t, * const cty :: c_void) -> () | sys-only (unsupported type)
+lv_imagebutton_set_state(* mut lv_obj_t, lv_imagebutton_state_t) -> () | imagebutton fn set_state (& mut self , state : rs_lvgl_sys :: lv_imagebutton_state_t) -> ()
+lv_keyboard_create(* mut lv_obj_t) -> * mut lv_obj_t | keyboard fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_keyboard_get_button_text(* const lv_obj_t, u32) -> * const cty :: c_char | keyboard fn get_button_text (& self , btn_id : u32) -> * const cty :: c_char
+lv_keyboard_get_map_array(* const lv_obj_t) -> * const * const cty :: c_char | sys-only (unsupported type)
+lv_keyboard_get_mode(* const lv_obj_t) -> lv_keyboard_mode_t | keyboard fn get_mode (& self) -> rs_lvgl_sys :: lv_keyboard_mode_t
+lv_keyboard_get_popovers(* const lv_obj_t) -> bool | keyboard fn get_popovers (& self) -> bool
+lv_keyboard_get_selected_button(* const lv_obj_t) -> u32 | keyboard fn get_selected_button (& self) -> u32
+lv_keyboard_get_textarea(* const lv_obj_t) -> * mut lv_obj_t | keyboard fn get_textarea (& self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_keyboard_set_map(* mut lv_obj_t, lv_keyboard_mode_t, * const * const cty :: c_char, * const lv_buttonmatrix_ctrl_t) -> () | sys-only (unsupported type)
+lv_keyboard_set_mode(* mut lv_obj_t, lv_keyboard_mode_t) -> () | keyboard fn set_mode (& mut self , mode : rs_lvgl_sys :: lv_keyboard_mode_t) -> ()
+lv_keyboard_set_popovers(* mut lv_obj_t, bool) -> () | keyboard fn set_popovers (& mut self , en : bool) -> ()
+lv_keyboard_set_textarea(* mut lv_obj_t, * mut lv_obj_t) -> () | handwritten
+lv_label_bind_text(* mut lv_obj_t, * mut lv_subject_t, * const cty :: c_char) -> * mut lv_observer_t | label unsafe fn bind_text (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t , fmt : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_label_create(* mut lv_obj_t) -> * mut lv_obj_t | label fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_label_cut_text(* mut lv_obj_t, u32, u32) -> () | label fn cut_text (& mut self , pos : u32 , cnt : u32) -> ()
+lv_label_get_letter_on(* const lv_obj_t, * mut lv_point_t, bool) -> u32 | label unsafe fn get_letter_on (& self , pos_in : * mut rs_lvgl_sys :: lv_point_t , bidi : bool) -> u32
+lv_label_get_letter_pos(* const lv_obj_t, u32, * mut lv_point_t) -> () | label unsafe fn get_letter_pos (& self , char_id : u32 , pos : * mut rs_lvgl_sys :: lv_point_t) -> ()
+lv_label_get_long_mode(* const lv_obj_t) -> lv_label_long_mode_t | handwritten
+lv_label_get_max_lines(* const lv_obj_t) -> i32 | label fn get_max_lines (& self) -> i32
+lv_label_get_recolor(* const lv_obj_t) -> bool | label fn get_recolor (& self) -> bool
+lv_label_get_text(* const lv_obj_t) -> * mut cty :: c_char | label fn get_text (& self) -> * mut cty :: c_char
+lv_label_get_text_selection_end(* const lv_obj_t) -> u32 | label fn get_text_selection_end (& self) -> u32
+lv_label_get_text_selection_start(* const lv_obj_t) -> u32 | label fn get_text_selection_start (& self) -> u32
+lv_label_ins_text(* mut lv_obj_t, u32, * const cty :: c_char) -> () | label unsafe fn ins_text (& mut self , pos : u32 , txt : & cstr_core :: CStr) -> ()
+lv_label_is_char_under_pos(* const lv_obj_t, * mut lv_point_t) -> bool | label unsafe fn is_char_under_pos (& self , pos : * mut rs_lvgl_sys :: lv_point_t) -> bool
+lv_label_set_long_mode(* mut lv_obj_t, lv_label_long_mode_t) -> () | handwritten
+lv_label_set_max_lines(* mut lv_obj_t, i32) -> () | label fn set_max_lines (& mut self , lines : i32) -> ()
+lv_label_set_recolor(* mut lv_obj_t, bool) -> () | label fn set_recolor (& mut self , en : bool) -> ()
+lv_label_set_text(* mut lv_obj_t, * const cty :: c_char) -> () | label fn set_text (& mut self , text : & cstr_core :: CStr) -> ()
+lv_label_set_text_fmt(* mut lv_obj_t, * const cty :: c_char, ...) -> () | sys-only (variadic)
+lv_label_set_text_selection_end(* mut lv_obj_t, u32) -> () | label fn set_text_selection_end (& mut self , index : u32) -> ()
+lv_label_set_text_selection_start(* mut lv_obj_t, u32) -> () | label fn set_text_selection_start (& mut self , index : u32) -> ()
+lv_label_set_text_static(* mut lv_obj_t, * const cty :: c_char) -> () | label fn set_text_static (& mut self , text : & 'static cstr_core :: CStr) -> ()
+lv_label_set_text_vfmt(* mut lv_obj_t, * const cty :: c_char, va_list) -> () | sys-only (unsupported type)
+lv_led_create(* mut lv_obj_t) -> * mut lv_obj_t | led fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_led_get_brightness(* const lv_obj_t) -> u8 | led fn get_brightness (& self) -> u8
+lv_led_get_color(* const lv_obj_t) -> lv_color_t | led fn get_color (& self) -> rs_lvgl_sys :: lv_color_t
+lv_led_off(* mut lv_obj_t) -> () | led fn off (& mut self) -> ()
+lv_led_on(* mut lv_obj_t) -> () | led fn on (& mut self) -> ()
+lv_led_set_brightness(* mut lv_obj_t, u8) -> () | led fn set_brightness (& mut self , bright : u8) -> ()
+lv_led_set_color(* mut lv_obj_t, lv_color_t) -> () | led fn set_color (& mut self , color : rs_lvgl_sys :: lv_color_t) -> ()
+lv_led_toggle(* mut lv_obj_t) -> () | led fn toggle (& mut self) -> ()
+lv_line_create(* mut lv_obj_t) -> * mut lv_obj_t | line fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_line_get_point_count(* mut lv_obj_t) -> u32 | line fn get_point_count (& mut self) -> u32
+lv_line_get_points(* mut lv_obj_t) -> * const lv_point_precise_t | line fn get_points (& mut self) -> * const rs_lvgl_sys :: lv_point_precise_t
+lv_line_get_points_mutable(* mut lv_obj_t) -> * mut lv_point_precise_t | line fn get_points_mutable (& mut self) -> * mut rs_lvgl_sys :: lv_point_precise_t
+lv_line_get_y_invert(* const lv_obj_t) -> bool | line fn get_y_invert (& self) -> bool
+lv_line_is_point_array_mutable(* mut lv_obj_t) -> bool | line fn is_point_array_mutable (& mut self) -> bool
+lv_line_set_points(* mut lv_obj_t, * const lv_point_precise_t, u32) -> () | line unsafe fn set_points (& mut self , points : * const rs_lvgl_sys :: lv_point_precise_t , point_num : u32) -> ()
+lv_line_set_points_mutable(* mut lv_obj_t, * mut lv_point_precise_t, u32) -> () | line unsafe fn set_points_mutable (& mut self , points : * mut rs_lvgl_sys :: lv_point_precise_t , point_num : u32) -> ()
+lv_line_set_y_invert(* mut lv_obj_t, bool) -> () | line fn set_y_invert (& mut self , en : bool) -> ()
+lv_list_add_button(* mut lv_obj_t, * const cty :: c_void, * const cty :: c_char) -> * mut lv_obj_t | sys-only (unsupported type)
+lv_list_add_text(* mut lv_obj_t, * const cty :: c_char) -> * mut lv_obj_t | list unsafe fn add_text (& mut self , txt : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_list_create(* mut lv_obj_t) -> * mut lv_obj_t | list fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_list_get_button_text(* mut lv_obj_t, * mut lv_obj_t) -> * const cty :: c_char | list unsafe fn get_button_text (& mut self , btn : * mut rs_lvgl_sys :: lv_obj_t) -> * const cty :: c_char
+lv_list_set_button_text(* mut lv_obj_t, * mut lv_obj_t, * const cty :: c_char) -> () | list unsafe fn set_button_text (& mut self , btn : * mut rs_lvgl_sys :: lv_obj_t , txt : & cstr_core :: CStr) -> ()
+lv_menu_back_button_is_root(* mut lv_obj_t, * mut lv_obj_t) -> bool | menu unsafe fn back_button_is_root (& mut self , obj : * mut rs_lvgl_sys :: lv_obj_t) -> bool
+lv_menu_clear_history(* mut lv_obj_t) -> () | menu fn clear_history (& mut self) -> ()
+lv_menu_cont_create(* mut lv_obj_t) -> * mut lv_obj_t | menu fn cont_create (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_create(* mut lv_obj_t) -> * mut lv_obj_t | menu fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_menu_get_cur_main_page(* mut lv_obj_t) -> * mut lv_obj_t | menu fn get_cur_main_page (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_get_cur_sidebar_page(* mut lv_obj_t) -> * mut lv_obj_t | menu fn get_cur_sidebar_page (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_get_main_header(* mut lv_obj_t) -> * mut lv_obj_t | menu fn get_main_header (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_get_main_header_back_button(* mut lv_obj_t) -> * mut lv_obj_t | menu fn get_main_header_back_button (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_get_mode_header(* mut lv_obj_t) -> lv_menu_mode_header_t | menu fn get_mode_header (& mut self) -> rs_lvgl_sys :: lv_menu_mode_header_t
+lv_menu_get_mode_root_back_button(* mut lv_obj_t) -> lv_menu_mode_root_back_button_t | menu fn get_mode_root_back_button (& mut self) -> rs_lvgl_sys :: lv_menu_mode_root_back_button_t
+lv_menu_get_sidebar_header(* mut lv_obj_t) -> * mut lv_obj_t | menu fn get_sidebar_header (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_get_sidebar_header_back_button(* mut lv_obj_t) -> * mut lv_obj_t | menu fn get_sidebar_header_back_button (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_page_create(* mut lv_obj_t, * const cty :: c_char) -> * mut lv_obj_t | menu unsafe fn page_create (& mut self , title : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_section_create(* mut lv_obj_t) -> * mut lv_obj_t | menu fn section_create (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_separator_create(* mut lv_obj_t) -> * mut lv_obj_t | menu fn separator_create (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_menu_set_load_page_event(* mut lv_obj_t, * mut lv_obj_t, * mut lv_obj_t) -> () | menu unsafe fn set_load_page_event (& mut self , obj : * mut rs_lvgl_sys :: lv_obj_t , page : * mut rs_lvgl_sys :: lv_obj_t) -> ()
+lv_menu_set_mode_header(* mut lv_obj_t, lv_menu_mode_header_t) -> () | menu fn set_mode_header (& mut self , mode : rs_lvgl_sys :: lv_menu_mode_header_t) -> ()
+lv_menu_set_mode_root_back_button(* mut lv_obj_t, lv_menu_mode_root_back_button_t) -> () | menu fn set_mode_root_back_button (& mut self , mode : rs_lvgl_sys :: lv_menu_mode_root_back_button_t) -> ()
+lv_menu_set_page(* mut lv_obj_t, * mut lv_obj_t) -> () | menu unsafe fn set_page (& mut self , page : * mut rs_lvgl_sys :: lv_obj_t) -> ()
+lv_menu_set_page_title(* mut lv_obj_t, * const cty :: c_char) -> () | menu unsafe fn set_page_title (& mut self , title : & cstr_core :: CStr) -> ()
+lv_menu_set_page_title_static(* mut lv_obj_t, * const cty :: c_char) -> () | menu fn set_page_title_static (& mut self , title : & 'static cstr_core :: CStr) -> ()
+lv_menu_set_sidebar_page(* mut lv_obj_t, * mut lv_obj_t) -> () | menu unsafe fn set_sidebar_page (& mut self , page : * mut rs_lvgl_sys :: lv_obj_t) -> ()
+lv_msgbox_add_close_button(* mut lv_obj_t) -> * mut lv_obj_t | msgbox unsafe fn add_close_button (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_msgbox_add_footer_button(* mut lv_obj_t, * const cty :: c_char) -> * mut lv_obj_t | msgbox unsafe fn add_footer_button (& mut self , text : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_msgbox_add_header_button(* mut lv_obj_t, * const cty :: c_void) -> * mut lv_obj_t | sys-only (unsupported type)
+lv_msgbox_add_text(* mut lv_obj_t, * const cty :: c_char) -> * mut lv_obj_t | msgbox unsafe fn add_text (& mut self , text : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_msgbox_add_text_fmt(* mut lv_obj_t, * const cty :: c_char, ...) -> * mut lv_obj_t | sys-only (variadic)
+lv_msgbox_add_title(* mut lv_obj_t, * const cty :: c_char) -> * mut lv_obj_t | msgbox unsafe fn add_title (& mut self , title : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_msgbox_close(* mut lv_obj_t) -> () | msgbox unsafe fn close (& mut self) -> ()
+lv_msgbox_close_async(* mut lv_obj_t) -> () | msgbox unsafe fn close_async (& mut self) -> ()
+lv_msgbox_create(* mut lv_obj_t) -> * mut lv_obj_t | msgbox fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_msgbox_get_content(* mut lv_obj_t) -> * mut lv_obj_t | msgbox fn get_content (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_msgbox_get_footer(* mut lv_obj_t) -> * mut lv_obj_t | msgbox fn get_footer (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_msgbox_get_header(* mut lv_obj_t) -> * mut lv_obj_t | msgbox fn get_header (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_msgbox_get_title(* mut lv_obj_t) -> * mut lv_obj_t | msgbox fn get_title (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_roller_bind_value(* mut lv_obj_t, * mut lv_subject_t) -> * mut lv_observer_t | roller unsafe fn bind_value (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_roller_create(* mut lv_obj_t) -> * mut lv_obj_t | roller fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_roller_get_option_count(* const lv_obj_t) -> u32 | roller fn get_option_count (& self) -> u32
+lv_roller_get_option_str(* const lv_obj_t, u32, * mut cty :: c_char, u32) -> lv_result_t | roller unsafe fn get_option_str (& self , option : u32 , buf : * mut cty :: c_char , buf_size : u32) -> rs_lvgl_sys :: lv_result_t
+lv_roller_get_options(* const lv_obj_t) -> * const cty :: c_char | roller fn get_options (& self) -> * const cty :: c_char
+lv_roller_get_selected(* const lv_obj_t) -> u32 | roller fn get_selected (& self) -> u32
+lv_roller_get_selected_str(* const lv_obj_t, * mut cty :: c_char, u32) -> () | roller unsafe fn get_selected_str (& self , buf : * mut cty :: c_char , buf_size : u32) -> ()
+lv_roller_set_options(* mut lv_obj_t, * const cty :: c_char, lv_roller_mode_t) -> () | roller fn set_options (& mut self , options : & cstr_core :: CStr , mode : rs_lvgl_sys :: lv_roller_mode_t) -> ()
+lv_roller_set_selected(* mut lv_obj_t, u32, lv_anim_enable_t) -> () | roller fn set_selected (& mut self , sel_opt : u32 , anim : rs_lvgl_sys :: lv_anim_enable_t) -> ()
+lv_roller_set_selected_str(* mut lv_obj_t, * const cty :: c_char, lv_anim_enable_t) -> bool | roller unsafe fn set_selected_str (& mut self , sel_opt : & cstr_core :: CStr , anim : rs_lvgl_sys :: lv_anim_enable_t) -> bool
+lv_roller_set_visible_row_count(* mut lv_obj_t, u32) -> () | roller fn set_visible_row_count (& mut self , row_cnt : u32) -> ()
+lv_scale_add_section(* mut lv_obj_t) -> * mut lv_scale_section_t | scale fn add_section (& mut self) -> * mut rs_lvgl_sys :: lv_scale_section_t
+lv_scale_bind_image_needle_value(* mut lv_obj_t, * mut lv_obj_t, * mut lv_subject_t) -> * mut lv_observer_t | scale unsafe fn bind_image_needle_value (& mut self , needle_img : * mut rs_lvgl_sys :: lv_obj_t , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_scale_bind_line_needle_value(* mut lv_obj_t, * mut lv_obj_t, i32, * mut lv_subject_t) -> * mut lv_observer_t | scale unsafe fn bind_line_needle_value (& mut self , needle_line : * mut rs_lvgl_sys :: lv_obj_t , needle_length : i32 , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_scale_bind_section_max_value(* mut lv_obj_t, * mut lv_scale_section_t, * mut lv_subject_t) -> * mut lv_observer_t | scale unsafe fn bind_section_max_value (& mut self , section : * mut rs_lvgl_sys :: lv_scale_section_t , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_scale_bind_section_min_value(* mut lv_obj_t, * mut lv_scale_section_t, * mut lv_subject_t) -> * mut lv_observer_t | scale unsafe fn bind_section_min_value (& mut self , section : * mut rs_lvgl_sys :: lv_scale_section_t , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_scale_create(* mut lv_obj_t) -> * mut lv_obj_t | scale fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_scale_get_angle_range(* mut lv_obj_t) -> u32 | scale fn get_angle_range (& mut self) -> u32
+lv_scale_get_label_show(* mut lv_obj_t) -> bool | scale fn get_label_show (& mut self) -> bool
+lv_scale_get_major_tick_every(* mut lv_obj_t) -> i32 | scale fn get_major_tick_every (& mut self) -> i32
+lv_scale_get_mode(* mut lv_obj_t) -> lv_scale_mode_t | scale fn get_mode (& mut self) -> rs_lvgl_sys :: lv_scale_mode_t
+lv_scale_get_range_max_value(* mut lv_obj_t) -> i32 | scale fn get_range_max_value (& mut self) -> i32
+lv_scale_get_range_min_value(* mut lv_obj_t) -> i32 | scale fn get_range_min_value (& mut self) -> i32
+lv_scale_get_rotation(* mut lv_obj_t) -> i32 | scale fn get_rotation (& mut self) -> i32
+lv_scale_get_total_tick_count(* mut lv_obj_t) -> i32 | scale fn get_total_tick_count (& mut self) -> i32
+lv_scale_set_angle_range(* mut lv_obj_t, u32) -> () | scale fn set_angle_range (& mut self , angle_range : u32) -> ()
+lv_scale_set_draw_ticks_on_top(* mut lv_obj_t, bool) -> () | scale fn set_draw_ticks_on_top (& mut self , en : bool) -> ()
+lv_scale_set_image_needle_value(* mut lv_obj_t, * mut lv_obj_t, i32) -> () | scale unsafe fn set_image_needle_value (& mut self , needle_img : * mut rs_lvgl_sys :: lv_obj_t , value : i32) -> ()
+lv_scale_set_label_show(* mut lv_obj_t, bool) -> () | scale fn set_label_show (& mut self , show_label : bool) -> ()
+lv_scale_set_line_needle_value(* mut lv_obj_t, * mut lv_obj_t, i32, i32) -> () | scale unsafe fn set_line_needle_value (& mut self , needle_line : * mut rs_lvgl_sys :: lv_obj_t , needle_length : i32 , value : i32) -> ()
+lv_scale_set_major_tick_every(* mut lv_obj_t, u32) -> () | scale fn set_major_tick_every (& mut self , major_tick_every : u32) -> ()
+lv_scale_set_max_value(* mut lv_obj_t, i32) -> () | scale fn set_max_value (& mut self , max : i32) -> ()
+lv_scale_set_min_value(* mut lv_obj_t, i32) -> () | scale fn set_min_value (& mut self , min : i32) -> ()
+lv_scale_set_mode(* mut lv_obj_t, lv_scale_mode_t) -> () | scale fn set_mode (& mut self , mode : rs_lvgl_sys :: lv_scale_mode_t) -> ()
+lv_scale_set_post_draw(* mut lv_obj_t, bool) -> () | scale fn set_post_draw (& mut self , en : bool) -> ()
+lv_scale_set_range(* mut lv_obj_t, i32, i32) -> () | scale fn set_range (& mut self , min : i32 , max : i32) -> ()
+lv_scale_set_rotation(* mut lv_obj_t, i32) -> () | scale fn set_rotation (& mut self , rotation : i32) -> ()
+lv_scale_set_section_max_value(* mut lv_obj_t, * mut lv_scale_section_t, i32) -> () | scale unsafe fn set_section_max_value (& mut self , section : * mut rs_lvgl_sys :: lv_scale_section_t , max : i32) -> ()
+lv_scale_set_section_min_value(* mut lv_obj_t, * mut lv_scale_section_t, i32) -> () | scale unsafe fn set_section_min_value (& mut self , section : * mut rs_lvgl_sys :: lv_scale_section_t , min : i32) -> ()
+lv_scale_set_section_range(* mut lv_obj_t, * mut lv_scale_section_t, i32, i32) -> () | scale unsafe fn set_section_range (& mut self , section : * mut rs_lvgl_sys :: lv_scale_section_t , min : i32 , max : i32) -> ()
+lv_scale_set_section_style_indicator(* mut lv_obj_t, * mut lv_scale_section_t, * const lv_style_t) -> () | scale unsafe fn set_section_style_indicator (& mut self , section : * mut rs_lvgl_sys :: lv_scale_section_t , style : * const rs_lvgl_sys :: lv_style_t) -> ()
+lv_scale_set_section_style_items(* mut lv_obj_t, * mut lv_scale_section_t, * const lv_style_t) -> () | scale unsafe fn set_section_style_items (& mut self , section : * mut rs_lvgl_sys :: lv_scale_section_t , style : * const rs_lvgl_sys :: lv_style_t) -> ()
+lv_scale_set_section_style_main(* mut lv_obj_t, * mut lv_scale_section_t, * const lv_style_t) -> () | scale unsafe fn set_section_style_main (& mut self , section : * mut rs_lvgl_sys :: lv_scale_section_t , style : * const rs_lvgl_sys :: lv_style_t) -> ()
+lv_scale_set_text_src(* mut lv_obj_t, * mut * const cty :: c_char) -> () | sys-only (unsupported type)
+lv_scale_set_total_tick_count(* mut lv_obj_t, u32) -> () | scale fn set_total_tick_count (& mut self , total_tick_count : u32) -> ()
+lv_slider_bind_value(* mut lv_obj_t, * mut lv_subject_t) -> * mut lv_observer_t | slider unsafe fn bind_value (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_slider_create(* mut lv_obj_t) -> * mut lv_obj_t | slider fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_slider_get_left_value(* const lv_obj_t) -> i32 | handwritten
+lv_slider_get_max_value(* const lv_obj_t) -> i32 | handwritten
+lv_slider_get_min_value(* const lv_obj_t) -> i32 | handwritten
+lv_slider_get_mode(* mut lv_obj_t) -> lv_slider_mode_t | handwritten
+lv_slider_get_orientation(* mut lv_obj_t) -> lv_slider_orientation_t | handwritten
+lv_slider_get_value(* const lv_obj_t) -> i32 | handwritten
+lv_slider_is_dragged(* const lv_obj_t) -> bool | slider fn is_dragged (& self) -> bool
+lv_slider_is_symmetrical(* mut lv_obj_t) -> bool | slider fn is_symmetrical (& mut self) -> bool
+lv_slider_set_max_value(* mut lv_obj_t, i32) -> () | slider fn set_max_value (& mut self , max : i32) -> ()
+lv_slider_set_min_value(* mut lv_obj_t, i32) -> () | slider fn set_min_value (& mut self , min : i32) -> ()
+lv_slider_set_mode(* mut lv_obj_t, lv_slider_mode_t) -> () | handwritten
+lv_slider_set_orientation(* mut lv_obj_t, lv_slider_orientation_t) -> () | handwritten
+lv_slider_set_range(* mut lv_obj_t, i32, i32) -> () | handwritten
+lv_slider_set_start_value(* mut lv_obj_t, i32, lv_anim_enable_t) -> () | slider fn set_start_value (& mut self , value : i32 , anim : rs_lvgl_sys :: lv_anim_enable_t) -> ()
+lv_slider_set_value(* mut lv_obj_t, i32, lv_anim_enable_t) -> () | handwritten
+lv_spangroup_add_span(* mut lv_obj_t) -> * mut lv_span_t | spangroup fn add_span (& mut self) -> * mut rs_lvgl_sys :: lv_span_t
+lv_spangroup_bind_span_text(* mut lv_obj_t, * mut lv_span_t, * mut lv_subject_t, * const cty :: c_char) -> * mut lv_observer_t | spangroup unsafe fn bind_span_text (& mut self , span : * mut rs_lvgl_sys :: lv_span_t , subject : * mut rs_lvgl_sys :: lv_subject_t , fmt : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_spangroup_create(* mut lv_obj_t) -> * mut lv_obj_t | spangroup fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_spangroup_delete_span(* mut lv_obj_t, * mut lv_span_t) -> () | spangroup unsafe fn delete_span (& mut self , span : * mut rs_lvgl_sys :: lv_span_t) -> ()
+lv_spangroup_get_align(* mut lv_obj_t) -> lv_text_align_t | spangroup fn get_align (& mut self) -> rs_lvgl_sys :: lv_text_align_t
+lv_spangroup_get_child(* const lv_obj_t, i32) -> * mut lv_span_t | spangroup fn get_child (& self , id : i32) -> * mut rs_lvgl_sys :: lv_span_t
+lv_spangroup_get_expand_height(* mut lv_obj_t, i32) -> i32 | spangroup fn get_expand_height (& mut self , width : i32) -> i32
+lv_spangroup_get_expand_width(* mut lv_obj_t, u32) -> u32 | spangroup fn get_expand_width (& mut self , max_width : u32) -> u32
+lv_spangroup_get_indent(* mut lv_obj_t) -> i32 | spangroup fn get_indent (& mut self) -> i32
+lv_spangroup_get_max_line_height(* mut lv_obj_t) -> i32 | spangroup fn get_max_line_height (& mut self) -> i32
+lv_spangroup_get_max_lines(* mut lv_obj_t) -> i32 | spangroup fn get_max_lines (& mut self) -> i32
+lv_spangroup_get_mode(* mut lv_obj_t) -> lv_span_mode_t | spangroup fn get_mode (& mut self) -> rs_lvgl_sys :: lv_span_mode_t
+lv_spangroup_get_overflow(* mut lv_obj_t) -> lv_span_overflow_t | spangroup fn get_overflow (& mut self) -> rs_lvgl_sys :: lv_span_overflow_t
+lv_spangroup_get_span_by_point(* mut lv_obj_t, * const lv_point_t) -> * mut lv_span_t | spangroup unsafe fn get_span_by_point (& mut self , p : * const rs_lvgl_sys :: lv_point_t) -> * mut rs_lvgl_sys :: lv_span_t
+lv_spangroup_get_span_coords(* mut lv_obj_t, * const lv_span_t) -> lv_span_coords_t | spangroup unsafe fn get_span_coords (& mut self , span : * const rs_lvgl_sys :: lv_span_t) -> rs_lvgl_sys :: lv_span_coords_t
+lv_spangroup_get_span_count(* const lv_obj_t) -> u32 | spangroup fn get_span_count (& self) -> u32
+lv_spangroup_refresh(* mut lv_obj_t) -> () | spangroup fn refresh (& mut self) -> ()
+lv_spangroup_set_align(* mut lv_obj_t, lv_text_align_t) -> () | spangroup fn set_align (& mut self , align : rs_lvgl_sys :: lv_text_align_t) -> ()
+lv_spangroup_set_indent(* mut lv_obj_t, i32) -> () | spangroup fn set_indent (& mut self , indent : i32) -> ()
+lv_spangroup_set_max_lines(* mut lv_obj_t, i32) -> () | spangroup fn set_max_lines (& mut self , lines : i32) -> ()
+lv_spangroup_set_mode(* mut lv_obj_t, lv_span_mode_t) -> () | spangroup fn set_mode (& mut self , mode : rs_lvgl_sys :: lv_span_mode_t) -> ()
+lv_spangroup_set_overflow(* mut lv_obj_t, lv_span_overflow_t) -> () | spangroup fn set_overflow (& mut self , overflow : rs_lvgl_sys :: lv_span_overflow_t) -> ()
+lv_spangroup_set_span_style(* mut lv_obj_t, * mut lv_span_t, * const lv_style_t) -> () | spangroup unsafe fn set_span_style (& mut self , span : * mut rs_lvgl_sys :: lv_span_t , style : * const rs_lvgl_sys :: lv_style_t) -> ()
+lv_spangroup_set_span_text(* mut lv_obj_t, * mut lv_span_t, * const cty :: c_char) -> () | spangroup unsafe fn set_span_text (& mut self , span : * mut rs_lvgl_sys :: lv_span_t , text : & cstr_core :: CStr) -> ()
+lv_spangroup_set_span_text_fmt(* mut lv_obj_t, * mut lv_span_t, * const cty :: c_char, ...) -> () | sys-only (variadic)
+lv_spangroup_set_span_text_static(* mut lv_obj_t, * mut lv_span_t, * const cty :: c_char) -> () | spangroup unsafe fn set_span_text_static (& mut self , span : * mut rs_lvgl_sys :: lv_span_t , text : & 'static cstr_core :: CStr) -> ()
+lv_spinbox_bind_value(* mut lv_obj_t, * mut lv_subject_t) -> * mut lv_observer_t | spinbox unsafe fn bind_value (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_spinbox_create(* mut lv_obj_t) -> * mut lv_obj_t | spinbox fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_spinbox_decrement(* mut lv_obj_t) -> () | spinbox fn decrement (& mut self) -> ()
+lv_spinbox_get_dec_point_pos(* mut lv_obj_t) -> u32 | spinbox fn get_dec_point_pos (& mut self) -> u32
+lv_spinbox_get_digit_count(* mut lv_obj_t) -> u32 | spinbox fn get_digit_count (& mut self) -> u32
+lv_spinbox_get_digit_step_direction(* mut lv_obj_t) -> lv_dir_t | spinbox fn get_digit_step_direction (& mut self) -> rs_lvgl_sys :: lv_dir_t
+lv_spinbox_get_max_value(* mut lv_obj_t) -> i32 | spinbox fn get_max_value (& mut self) -> i32
+lv_spinbox_get_min_value(* mut lv_obj_t) -> i32 | spinbox fn get_min_value (& mut self) -> i32
+lv_spinbox_get_rollover(* mut lv_obj_t) -> bool | spinbox fn get_rollover (& mut self) -> bool
+lv_spinbox_get_step(* mut lv_obj_t) -> i32 | spinbox fn get_step (& mut self) -> i32
+lv_spinbox_get_value(* mut lv_obj_t) -> i32 | spinbox fn get_value (& mut self) -> i32
+lv_spinbox_increment(* mut lv_obj_t) -> () | spinbox fn increment (& mut self) -> ()
+lv_spinbox_set_cursor_pos(* mut lv_obj_t, u32) -> () | spinbox fn set_cursor_pos (& mut self , pos : u32) -> ()
+lv_spinbox_set_dec_point_pos(* mut lv_obj_t, u32) -> () | spinbox fn set_dec_point_pos (& mut self , dec_point_pos : u32) -> ()
+lv_spinbox_set_digit_count(* mut lv_obj_t, u32) -> () | spinbox fn set_digit_count (& mut self , digit_count : u32) -> ()
+lv_spinbox_set_digit_format(* mut lv_obj_t, u32, u32) -> () | spinbox fn set_digit_format (& mut self , digit_count : u32 , sep_pos : u32) -> ()
+lv_spinbox_set_digit_step_direction(* mut lv_obj_t, lv_dir_t) -> () | spinbox fn set_digit_step_direction (& mut self , direction : rs_lvgl_sys :: lv_dir_t) -> ()
+lv_spinbox_set_max_value(* mut lv_obj_t, i32) -> () | spinbox fn set_max_value (& mut self , max_value : i32) -> ()
+lv_spinbox_set_min_value(* mut lv_obj_t, i32) -> () | spinbox fn set_min_value (& mut self , min_value : i32) -> ()
+lv_spinbox_set_range(* mut lv_obj_t, i32, i32) -> () | spinbox fn set_range (& mut self , min_value : i32 , max_value : i32) -> ()
+lv_spinbox_set_rollover(* mut lv_obj_t, bool) -> () | spinbox fn set_rollover (& mut self , rollover : bool) -> ()
+lv_spinbox_set_step(* mut lv_obj_t, u32) -> () | spinbox fn set_step (& mut self , step : u32) -> ()
+lv_spinbox_set_value(* mut lv_obj_t, i32) -> () | spinbox fn set_value (& mut self , v : i32) -> ()
+lv_spinbox_step_next(* mut lv_obj_t) -> () | spinbox fn step_next (& mut self) -> ()
+lv_spinbox_step_prev(* mut lv_obj_t) -> () | spinbox fn step_prev (& mut self) -> ()
+lv_spinner_create(* mut lv_obj_t) -> * mut lv_obj_t | spinner fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_spinner_get_anim_duration(* mut lv_obj_t) -> u32 | spinner fn get_anim_duration (& mut self) -> u32
+lv_spinner_get_arc_sweep(* mut lv_obj_t) -> u32 | spinner fn get_arc_sweep (& mut self) -> u32
+lv_spinner_set_anim_duration(* mut lv_obj_t, u32) -> () | spinner fn set_anim_duration (& mut self , t : u32) -> ()
+lv_spinner_set_anim_params(* mut lv_obj_t, u32, u32) -> () | spinner fn set_anim_params (& mut self , t : u32 , angle : u32) -> ()
+lv_spinner_set_arc_sweep(* mut lv_obj_t, u32) -> () | spinner fn set_arc_sweep (& mut self , angle : u32) -> ()
+lv_switch_create(* mut lv_obj_t) -> * mut lv_obj_t | switch fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_switch_get_orientation(* mut lv_obj_t) -> lv_switch_orientation_t | switch fn get_orientation (& mut self) -> rs_lvgl_sys :: lv_switch_orientation_t
+lv_switch_set_orientation(* mut lv_obj_t, lv_switch_orientation_t) -> () | switch fn set_orientation (& mut self , orientation : rs_lvgl_sys :: lv_switch_orientation_t) -> ()
+lv_table_clear_cell_ctrl(* mut lv_obj_t, u32, u32, lv_table_cell_ctrl_t) -> () | table fn clear_cell_ctrl (& mut self , row : u32 , col : u32 , ctrl : rs_lvgl_sys :: lv_table_cell_ctrl_t) -> ()
+lv_table_create(* mut lv_obj_t) -> * mut lv_obj_t | table fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_table_get_cell_user_data(* mut lv_obj_t, u16, u16) -> * mut cty :: c_void | sys-only (unsupported type)
+lv_table_get_cell_value(* mut lv_obj_t, u32, u32) -> * const cty :: c_char | table fn get_cell_value (& mut self , row : u32 , col : u32) -> * const cty :: c_char
+lv_table_get_column_count(* mut lv_obj_t) -> u32 | table fn get_column_count (& mut self) -> u32
+lv_table_get_column_width(* mut lv_obj_t, u32) -> i32 | table fn get_column_width (& mut self , col : u32) -> i32
+lv_table_get_row_count(* mut lv_obj_t) -> u32 | table fn get_row_count (& mut self) -> u32
+lv_table_get_selected_cell(* mut lv_obj_t, * mut u32, * mut u32) -> () | handwritten
+lv_table_has_cell_ctrl(* mut lv_obj_t, u32, u32, lv_table_cell_ctrl_t) -> bool | table fn has_cell_ctrl (& mut self , row : u32 , col : u32 , ctrl : rs_lvgl_sys :: lv_table_cell_ctrl_t) -> bool
+lv_table_set_cell_ctrl(* mut lv_obj_t, u32, u32, lv_table_cell_ctrl_t) -> () | table fn set_cell_ctrl (& mut self , row : u32 , col : u32 , ctrl : rs_lvgl_sys :: lv_table_cell_ctrl_t) -> ()
+lv_table_set_cell_user_data(* mut lv_obj_t, u16, u16, * mut cty :: c_void) -> () | sys-only (unsupported type)
+lv_table_set_cell_value(* mut lv_obj_t, u32, u32, * const cty :: c_char) -> () | table fn set_cell_value (& mut self , row : u32 , col : u32 , txt : & cstr_core :: CStr) -> ()
+lv_table_set_cell_value_fmt(* mut lv_obj_t, u32, u32, * const cty :: c_char, ...) -> () | sys-only (variadic)
+lv_table_set_column_count(* mut lv_obj_t, u32) -> () | table fn set_column_count (& mut self , col_cnt : u32) -> ()
+lv_table_set_column_width(* mut lv_obj_t, u32, i32) -> () | table fn set_column_width (& mut self , col_id : u32 , w : i32) -> ()
+lv_table_set_row_count(* mut lv_obj_t, u32) -> () | table fn set_row_count (& mut self , row_cnt : u32) -> ()
+lv_table_set_selected_cell(* mut lv_obj_t, u16, u16) -> () | handwritten
+lv_tabview_add_tab(* mut lv_obj_t, * const cty :: c_char) -> * mut lv_obj_t | tabview unsafe fn add_tab (& mut self , name : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_tabview_create(* mut lv_obj_t) -> * mut lv_obj_t | tabview fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_tabview_get_content(* mut lv_obj_t) -> * mut lv_obj_t | tabview fn get_content (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_tabview_get_tab_active(* mut lv_obj_t) -> u32 | tabview fn get_tab_active (& mut self) -> u32
+lv_tabview_get_tab_bar(* mut lv_obj_t) -> * mut lv_obj_t | tabview fn get_tab_bar (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_tabview_get_tab_bar_position(* mut lv_obj_t) -> lv_dir_t | tabview fn get_tab_bar_position (& mut self) -> rs_lvgl_sys :: lv_dir_t
+lv_tabview_get_tab_button(* mut lv_obj_t, i32) -> * mut lv_obj_t | tabview fn get_tab_button (& mut self , idx : i32) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_tabview_get_tab_count(* mut lv_obj_t) -> u32 | tabview fn get_tab_count (& mut self) -> u32
+lv_tabview_set_active(* mut lv_obj_t, u32, lv_anim_enable_t) -> () | tabview fn set_active (& mut self , idx : u32 , anim_en : rs_lvgl_sys :: lv_anim_enable_t) -> ()
+lv_tabview_set_tab_bar_position(* mut lv_obj_t, lv_dir_t) -> () | tabview fn set_tab_bar_position (& mut self , dir : rs_lvgl_sys :: lv_dir_t) -> ()
+lv_tabview_set_tab_bar_size(* mut lv_obj_t, i32) -> () | tabview fn set_tab_bar_size (& mut self , size : i32) -> ()
+lv_tabview_set_tab_text(* mut lv_obj_t, u32, * const cty :: c_char) -> () | tabview unsafe fn set_tab_text (& mut self , idx : u32 , new_name : & cstr_core :: CStr) -> ()
+lv_textarea_add_char(* mut lv_obj_t, u32) -> () | textarea fn add_char (& mut self , c : u32) -> ()
+lv_textarea_add_text(* mut lv_obj_t, * const cty :: c_char) -> () | textarea fn add_text (& mut self , txt : & cstr_core :: CStr) -> ()
+lv_textarea_clear_selection(* mut lv_obj_t) -> () | textarea fn clear_selection (& mut self) -> ()
+lv_textarea_create(* mut lv_obj_t) -> * mut lv_obj_t | textarea fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_textarea_cursor_down(* mut lv_obj_t) -> () | textarea fn cursor_down (& mut self) -> ()
+lv_textarea_cursor_left(* mut lv_obj_t) -> () | textarea fn cursor_left (& mut self) -> ()
+lv_textarea_cursor_right(* mut lv_obj_t) -> () | textarea fn cursor_right (& mut self) -> ()
+lv_textarea_cursor_up(* mut lv_obj_t) -> () | textarea fn cursor_up (& mut self) -> ()
+lv_textarea_delete_char(* mut lv_obj_t) -> () | textarea fn delete_char (& mut self) -> ()
+lv_textarea_delete_char_forward(* mut lv_obj_t) -> () | textarea fn delete_char_forward (& mut self) -> ()
+lv_textarea_get_accepted_chars(* mut lv_obj_t) -> * const cty :: c_char | textarea fn get_accepted_chars (& mut self) -> * const cty :: c_char
+lv_textarea_get_current_char(* mut lv_obj_t) -> u32 | textarea fn get_current_char (& mut self) -> u32
+lv_textarea_get_cursor_click_pos(* mut lv_obj_t) -> bool | textarea fn get_cursor_click_pos (& mut self) -> bool
+lv_textarea_get_cursor_pos(* const lv_obj_t) -> u32 | textarea fn get_cursor_pos (& self) -> u32
+lv_textarea_get_label(* const lv_obj_t) -> * mut lv_obj_t | textarea fn get_label (& self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_textarea_get_max_length(* mut lv_obj_t) -> u32 | textarea fn get_max_length (& mut self) -> u32
+lv_textarea_get_one_line(* const lv_obj_t) -> bool | textarea fn get_one_line (& self) -> bool
+lv_textarea_get_password_bullet(* mut lv_obj_t) -> * const cty :: c_char | textarea fn get_password_bullet (& mut self) -> * const cty :: c_char
+lv_textarea_get_password_mode(* const lv_obj_t) -> bool | textarea fn get_password_mode (& self) -> bool
+lv_textarea_get_password_show_time(* mut lv_obj_t) -> u32 | textarea fn get_password_show_time (& mut self) -> u32
+lv_textarea_get_placeholder_text(* mut lv_obj_t) -> * const cty :: c_char | textarea fn get_placeholder_text (& mut self) -> * const cty :: c_char
+lv_textarea_get_text(* const lv_obj_t) -> * const cty :: c_char | textarea fn get_text (& self) -> * const cty :: c_char
+lv_textarea_get_text_selection(* mut lv_obj_t) -> bool | textarea fn get_text_selection (& mut self) -> bool
+lv_textarea_set_accepted_chars(* mut lv_obj_t, * const cty :: c_char) -> () | textarea fn set_accepted_chars (& mut self , list : & cstr_core :: CStr) -> ()
+lv_textarea_set_accepted_chars_static(* mut lv_obj_t, * const cty :: c_char) -> () | textarea fn set_accepted_chars_static (& mut self , list : & 'static cstr_core :: CStr) -> ()
+lv_textarea_set_align(* mut lv_obj_t, lv_text_align_t) -> () | textarea fn set_align (& mut self , align : rs_lvgl_sys :: lv_text_align_t) -> ()
+lv_textarea_set_cursor_click_pos(* mut lv_obj_t, bool) -> () | textarea fn set_cursor_click_pos (& mut self , en : bool) -> ()
+lv_textarea_set_cursor_pos(* mut lv_obj_t, i32) -> () | textarea fn set_cursor_pos (& mut self , pos : i32) -> ()
+lv_textarea_set_insert_replace(* mut lv_obj_t, * const cty :: c_char) -> () | textarea fn set_insert_replace (& mut self , txt : & 'static cstr_core :: CStr) -> ()
+lv_textarea_set_max_length(* mut lv_obj_t, u32) -> () | textarea fn set_max_length (& mut self , num : u32) -> ()
+lv_textarea_set_one_line(* mut lv_obj_t, bool) -> () | textarea fn set_one_line (& mut self , en : bool) -> ()
+lv_textarea_set_password_bullet(* mut lv_obj_t, * const cty :: c_char) -> () | textarea unsafe fn set_password_bullet (& mut self , bullet : & cstr_core :: CStr) -> ()
+lv_textarea_set_password_mode(* mut lv_obj_t, bool) -> () | textarea fn set_password_mode (& mut self , en : bool) -> ()
+lv_textarea_set_password_show_time(* mut lv_obj_t, u32) -> () | textarea fn set_password_show_time (& mut self , time : u32) -> ()
+lv_textarea_set_placeholder_text(* mut lv_obj_t, * const cty :: c_char) -> () | textarea fn set_placeholder_text (& mut self , txt : & cstr_core :: CStr) -> ()
+lv_textarea_set_text(* mut lv_obj_t, * const cty :: c_char) -> () | textarea fn set_text (& mut self , txt : & cstr_core :: CStr) -> ()
+lv_textarea_set_text_selection(* mut lv_obj_t, bool) -> () | textarea fn set_text_selection (& mut self , en : bool) -> ()
+lv_textarea_text_is_selected(* const lv_obj_t) -> bool | textarea fn text_is_selected (& self) -> bool
+lv_tileview_add_tile(* mut lv_obj_t, u8, u8, lv_dir_t) -> * mut lv_obj_t | tileview fn add_tile (& mut self , col_id : u8 , row_id : u8 , dir : rs_lvgl_sys :: lv_dir_t) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_tileview_create(* mut lv_obj_t) -> * mut lv_obj_t | tileview fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_tileview_get_tile_active(* mut lv_obj_t) -> * mut lv_obj_t | tileview fn get_tile_active (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_tileview_set_tile(* mut lv_obj_t, * mut lv_obj_t, lv_anim_enable_t) -> () | tileview unsafe fn set_tile (& mut self , tile_obj : * mut rs_lvgl_sys :: lv_obj_t , anim_en : rs_lvgl_sys :: lv_anim_enable_t) -> ()
+lv_tileview_set_tile_by_index(* mut lv_obj_t, u32, u32, lv_anim_enable_t) -> () | tileview fn set_tile_by_index (& mut self , col_id : u32 , row_id : u32 , anim_en : rs_lvgl_sys :: lv_anim_enable_t) -> ()
+lv_win_add_button(* mut lv_obj_t, * const cty :: c_void, i32) -> * mut lv_obj_t | sys-only (unsupported type)
+lv_win_add_title(* mut lv_obj_t, * const cty :: c_char) -> * mut lv_obj_t | win unsafe fn add_title (& mut self , txt : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_win_create(* mut lv_obj_t) -> * mut lv_obj_t | win fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_win_get_content(* mut lv_obj_t) -> * mut lv_obj_t | win fn get_content (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t
+lv_win_get_header(* mut lv_obj_t) -> * mut lv_obj_t | win fn get_header (& mut self) -> * mut rs_lvgl_sys :: lv_obj_t

@@ -394,3 +394,87 @@ fn compact_rows_follow_geometry_mapping_and_extra_children() {
         assert_eq!(ui.stats().created_nodes, ui.stats().deleted_nodes);
     }
 }
+
+#[test]
+fn over_budget_does_not_evict_indexed_text_or_format_a_row() {
+    let heights = RowHeights::new(&[15, 25, 19, 32, 15]).unwrap();
+    let cache = TextListCache::default();
+    let calls = core::cell::Cell::new(0);
+    let build = |y, max| {
+        virtual_text_list(5, |i| {
+            calls.set(calls.get() + 1);
+            if i % 2 == 0 {
+                "短文本"
+            } else {
+                "a long string beyond inline capacity"
+            }
+        })
+        .row_heights(&heights)
+        .height(px(40))
+        .overscan(0)
+        .max_rows(max)
+        .view_cached(y, &cache, 0, |s| s)
+    };
+    build(0, 2).unwrap();
+    assert!(matches!(
+        build(40, 1),
+        Err(UiError::RowBudgetExceeded {
+            required: 2,
+            limit: 1
+        })
+    ));
+    build(0, 2).unwrap();
+    assert_eq!(calls.get(), 2);
+}
+
+#[test]
+fn cached_variable_rows_match_uncached_after_slot_and_height_changes() {
+    struct Lines {
+        heights: RowHeights,
+        y: i32,
+        cache: Option<TextListCache>,
+    }
+    impl App for Lines {
+        type Action = ScrollOffset;
+        fn update(&mut self, _: ScrollOffset) {}
+        fn view(&self, _: &Theme) -> View<ScrollOffset> {
+            let list = virtual_text_list(8, |i| match i % 3 {
+                0 => format!("{i}1234567890123"),
+                1 => format!("{i}12345678901234"),
+                _ => format!("Row {i}"),
+            })
+            .row_heights(&self.heights)
+            .height(px(56))
+            .overscan(0);
+            match &self.cache {
+                Some(cache) => list.view_cached(self.y, cache, 1, |s| s),
+                None => list.view(self.y, |s| s),
+            }
+            .unwrap()
+            .scrollbar_mode(ScrollbarMode::Off)
+        }
+    }
+    let _lock = common::lock();
+    let display = common::init();
+    let mut ui = Ui::new(&display, Theme::dark()).unwrap();
+    let mut lines = Lines {
+        heights: RowHeights::new(&[22, 34, 29, 27, 18, 38, 24, 32]).unwrap(),
+        y: 0,
+        cache: None,
+    };
+    let mut frames = Vec::new();
+    for cached in [false, true] {
+        lines.cache = cached.then(TextListCache::default);
+        for (i, y) in [0, 56, 112, 168, 153, 44, 22, 1, 0].into_iter().enumerate() {
+            lines.y = y;
+            ui.update(&lines).unwrap();
+            let pixels = ui.snapshot().unwrap().pixels;
+            if cached {
+                assert!(pixels == frames[i], "offset {y}");
+            } else {
+                frames.push(pixels);
+            }
+        }
+        ui.unmount();
+    }
+}

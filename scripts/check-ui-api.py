@@ -318,6 +318,32 @@ def main():
               errors=("E0200",), symbols=("NativeObject",))
         check("external-unsafe-impl", BORROWED_NATIVE_OBJECT)
         check("core-no-std", CORE)
+        check("mixed-typed-array", """#![no_std]
+use rs_lvgl_ui::prelude::*;
+pub fn page() -> View<()> {
+    column(views![typed::label("Title"), typed::button("Done"), label("Status")])
+}
+fn error<E: core::error::Error>() {}
+pub fn errors() {
+    error::<rs_lvgl::LvError>();
+    error::<rs_lvgl::DisplayConfigError>();
+    error::<rs_lvgl_ui::UiError>();
+}
+""")
+        check("controller-not-send", """#![no_std]
+fn send<T: Send>() {}
+pub fn bad() { send::<rs_lvgl::Lvgl>(); }
+""", errors=("E0277",), symbols=("Send",))
+        check("controller-not-sync", """#![no_std]
+fn sync<T: Sync>() {}
+pub fn bad() { sync::<rs_lvgl::Lvgl>(); }
+""", errors=("E0277",), symbols=("Sync",))
+        check("borrowed-no-shutdown", """#![no_std]
+pub fn bad(host: rs_lvgl::Lvgl<false>) { unsafe { host.shutdown() } }
+""", errors=("E0599",), symbols=("shutdown",))
+        check("runtime-requires-platform-contract", """#![no_std]
+pub fn bad() { let _ = rs_lvgl::Lvgl::init(); }
+""", errors=("E0133",), symbols=("init",))
         # The raw consumer keeps the default chart and font even when UI only
         # enables alloc. Explicit UI-only constructors remain feature gated.
         check("additive-raw-defaults", """#![no_std]

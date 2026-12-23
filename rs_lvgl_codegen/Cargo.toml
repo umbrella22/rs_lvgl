@@ -1,10 +1,11 @@
 [package]
 name = "rs_lvgl_codegen"
-version = "0.13.0"
+version = "0.17.0"
 description = "Code generation based on LVGL source code"
 authors = ["Rafael Caricio <crates.lvgl@caric.io>", "Nia Espera <a5b6@riseup.net>"]
 readme = "README.md"
 edition = "2021"
+rust-version = "1.88"
 license = "MIT"
 repository = "https://github.com/umbrella22/rs_lvgl"
 

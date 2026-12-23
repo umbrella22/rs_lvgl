@@ -1,9 +1,10 @@
 [package]
 name = "rs_lvgl"
 description = "Rust widget, display, input and timer wrappers for the vendored LVGL 9.6 engine."
-version = "0.13.0"
+version = "0.17.0"
 authors = ["Rafael Caricio <crates.lvgl@caric.io>", "Nia Espera <a5b6@riseup.net>"]
 edition = "2021"
+rust-version = "1.88"
 repository = "https://github.com/umbrella22/rs_lvgl"
 license = "MIT"
 readme = "../README.md"
@@ -12,7 +13,7 @@ keywords = ["littlevgl", "rs_lvgl"]
 build = "build.rs"
 
 [dependencies]
-rs_lvgl_sys = { version = "0.13.0", path = "../rs_lvgl_sys", default-features = false }
+rs_lvgl_sys = { version = "0.17.0", path = "../rs_lvgl_sys", default-features = false }
 
 cty = "0.2.2"
 embedded-graphics = { version = "0.8.0", optional = true }
@@ -39,4 +40,4 @@ rust_timer = []
 nightly = []
 
 [build-dependencies]
-rs_lvgl_codegen = { version = "0.13.0", path = "../rs_lvgl_codegen" }
+rs_lvgl_codegen = { version = "0.17.0", path = "../rs_lvgl_codegen" }

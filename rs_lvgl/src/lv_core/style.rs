@@ -33,6 +33,10 @@ impl Debug for Style {
 
 impl Default for Style {
     fn default() -> Self {
+        assert!(
+            crate::is_initialized(),
+            "initialize LVGL before creating native resources"
+        );
         let raw = unsafe {
             let mut style = mem::MaybeUninit::<rs_lvgl_sys::lv_style_t>::uninit();
             rs_lvgl_sys::lv_style_init(style.as_mut_ptr());

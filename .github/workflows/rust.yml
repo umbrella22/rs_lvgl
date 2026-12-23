@@ -18,6 +18,16 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  msrv:
+    name: Minimum Rust 1.88
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - run: sudo apt-get update && sudo apt-get install -y clang libclang-dev g++
+      - run: cargo check --workspace --locked
+      - run: cargo check -p rs_lvgl --no-default-features --locked --lib
+
   build:
     name: Rust / ${{ matrix.os }}
     strategy:
@@ -45,6 +55,8 @@ jobs:
         run: |
           cargo build --workspace --locked
           cargo test --workspace --locked -- --test-threads=1
+      - name: Compare default and core widget APIs
+        run: python3 scripts/check-widget-api.py
       - name: Check LVGL and C runtime string symbols
         run: python3 scripts/check-libc-symbols.py
       - name: Check examples and no_std configuration

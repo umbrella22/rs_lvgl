@@ -286,3 +286,128 @@ fn focus_resolves_the_row_widget_without_matching_its_clip() {
     assert_eq!(ui.focus(Key::Id(2)), Ok(true));
     assert_eq!(ui.focus(Key::Id(0)), Ok(false));
 }
+
+#[test]
+fn indexed_windows_match_a_linear_oracle_and_fail_before_building() {
+    let heights = [15i16, 33, 8, 40, 17, 1, 26];
+    let index = RowHeights::new(&heights).unwrap();
+    let fail = |_| -> View<()> { panic!("unexpected row builder call") };
+    let list = || {
+        virtual_list(heights.len(), fail)
+            .row_heights(&index)
+            .height(px(32))
+    };
+    let mut starts = vec![0i32];
+    for height in heights {
+        starts.push(starts.last().unwrap() + i32::from(height));
+    }
+    let bottom = starts[heights.len()] - 32;
+    for (i, top) in starts[..heights.len()].iter().enumerate() {
+        assert_eq!(list().offset_for(i), Ok((*top).min(bottom)));
+    }
+    for y in -5..=bottom + 5 {
+        let top = y.clamp(0, bottom);
+        let first = (0..heights.len()).find(|&i| starts[i + 1] > top).unwrap();
+        let end = (0..heights.len())
+            .find(|&i| starts[i] >= top + 32)
+            .unwrap_or(heights.len());
+        for n in 0..=3 {
+            assert_eq!(
+                list().overscan(n).window_at(y),
+                Ok(first.saturating_sub(n)..(end + n).min(heights.len()))
+            );
+        }
+    }
+    assert!(matches!(
+        list().overscan(1).max_rows(2).view(0, |_| ()),
+        Err(UiError::RowBudgetExceeded {
+            required: 3,
+            limit: 2
+        })
+    ));
+    assert_eq!(
+        RowHeights::new(&[1, 0]).unwrap_err(),
+        UiError::InvalidProperty
+    );
+    assert_eq!(
+        RowHeights::new(&[-1]).unwrap_err(),
+        UiError::InvalidProperty
+    );
+    assert_eq!(
+        virtual_list(1, fail)
+            .row_heights(&index)
+            .height(px(10))
+            .window_at(0),
+        Err(UiError::InvalidProperty)
+    );
+    let empty = RowHeights::new(&[]).unwrap();
+    assert_eq!(
+        virtual_list(0, fail)
+            .row_heights(&empty)
+            .height(px(10))
+            .max_rows(0)
+            .window_at(0),
+        Ok(0..0)
+    );
+}
+
+#[test]
+fn variable_height_rows_match_eager_frames() {
+    const HEIGHTS: [i16; 8] = [21, 32, 19, 40, 24, 18, 36, 22];
+    struct Mixed {
+        index: RowHeights,
+        y: i32,
+        eager: bool,
+    }
+    impl App for Mixed {
+        type Action = Msg;
+        fn update(&mut self, _: Msg) {}
+        fn view(&self, _: &Theme) -> View<Msg> {
+            if self.eager {
+                column(
+                    HEIGHTS
+                        .iter()
+                        .enumerate()
+                        .map(|(i, &h)| item(i).height(px(h))),
+                )
+                .height(px(60))
+                .width(percent(100))
+                .scrollable(true)
+                .scroll_direction(ScrollDirection::VERTICAL)
+                .scroll_to(0, self.y)
+                .scrollbar_mode(ScrollbarMode::Off)
+            } else {
+                virtual_list(HEIGHTS.len(), item)
+                    .height(px(60))
+                    .row_heights(&self.index)
+                    .overscan(1)
+                    .view(self.y, Msg::Scroll)
+                    .unwrap()
+                    .scrollbar_mode(ScrollbarMode::Off)
+            }
+        }
+    }
+    let _lock = common::lock();
+    let display = common::init();
+    let mut ui = Ui::new(&display, Theme::dark()).unwrap();
+    let mut app = Mixed {
+        index: RowHeights::new(&HEIGHTS).unwrap(),
+        y: 0,
+        eager: true,
+    };
+    let mut frames = Vec::new();
+    for eager in [true, false] {
+        app.eager = eager;
+        for (i, y) in [0, 1, 21, 52, 72, 152, 60, 0].into_iter().enumerate() {
+            app.y = y;
+            ui.update(&app).unwrap();
+            let pixels = ui.snapshot().unwrap().pixels;
+            if eager {
+                frames.push(pixels);
+            } else {
+                assert!(pixels == frames[i], "offset {y}");
+            }
+        }
+        ui.unmount();
+    }
+}

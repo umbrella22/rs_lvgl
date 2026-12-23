@@ -134,24 +134,23 @@ fn validation_property<M>(node: &Node<M>) -> crate::Property {
 }
 
 fn validate_siblings<M>(children: &[Node<M>]) -> Result<(), UiError> {
-    let mut named: Vec<&'static str> = Vec::new();
-    let mut ids: Vec<u64> = Vec::new();
+    // Sort only compact keys. Repeated linear searches across an expanding
+    // sibling set would make a full list mount quadratic.
+    let mut named = Vec::new();
+    let mut ids = Vec::new();
     for child in children {
         match child.key {
             Key::Auto => {}
-            Key::Named(name) => {
-                if named.contains(&name) {
-                    return Err(UiError::DuplicateKey);
-                }
-                named.push(name);
-            }
-            Key::Id(id) => {
-                if ids.contains(&id) {
-                    return Err(UiError::DuplicateKey);
-                }
-                ids.push(id);
-            }
+            Key::Named(name) => named.push(name),
+            Key::Id(id) => ids.push(id),
         }
+    }
+    named.sort_unstable();
+    ids.sort_unstable();
+    if named.windows(2).any(|pair| pair[0] == pair[1])
+        || ids.windows(2).any(|pair| pair[0] == pair[1])
+    {
+        return Err(UiError::DuplicateKey);
     }
     Ok(())
 }

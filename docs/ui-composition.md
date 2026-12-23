@@ -1,14 +1,19 @@
 # UI composition and controlled forms
 
 Use root or prelude constructors for a mixed tree of `View<ComponentAction>`.
-Typed constructors check widget-specific methods before erasure. Both routes
+Typed constructors check widget-specific methods before erasure. Use
+`column(views![typed::label("Name"), typed::button("Save"), label("Ready")])`
+to combine them in one array. Both routes
 share the same storage and reconciliation. See the
 [capability guide](ui-capability-depth.md) for controlled inputs.
 
 ## Scrolling a fixed-height window
 
-With `components`, [virtual_list](../rs_lvgl_ui/README.md#fixed-height-virtual-lists)
+With `components`, [virtual_list](../rs_lvgl_ui/README.md#virtual-lists)
 positions each clipping container at its row index times the fixed height.
+For variable rows, `row_heights(&index)` uses two binary searches over a
+shared prefix sum. Budget four bytes per row plus a sentinel and allocation
+metadata. Fixed height needs no index. The last height setting wins.
 A single transparent object supplies the full native scroll extent. Rows
 do not require a Flex layout pass. Overlapping keys retain their mounted
 objects. The clipping container is excluded from key-based focus lookup. Use the same geometry for the range query and
@@ -68,11 +73,11 @@ preserves the old cache. A successful view construction replaces the window
 even if the caller later discards the view. Existing descriptors and mounted
 labels own references to their strings until released.
 
-The cache keeps one window of shared strings and a reusable slot vector.
-Each miss allocates shared text. Jumping to disjoint windows or invalidating
-the revision on every frame can cost more than ordinary construction. The
-cached view holds a compact snapshot of row positions, heights and shared
-strings. The renderer expands rows on initial mount. With stable slots it
+The cache keeps one reusable slot vector. Text up to 14 UTF-8 bytes
+fits in each slot. Longer text shares one reference-counted allocation
+per miss. The formatter can still allocate a String in either case. Cache
+hits skip the formatter. Each snapshot owns its positions, heights and
+inline text or references, even after the cache moves to a different window. The renderer expands rows on initial mount. With stable slots it
 only patches changed text and coordinates. Geometry, native child order or
 additional children can require ordinary reconciliation. Skip unchanged
 windows when appropriate. This text revision alone cannot establish the display's

@@ -95,14 +95,19 @@ pub use components::retained_scroll::{
     PanelError, PanelScroll, RetainedScroll, ScrollDamage, ScrollPanel,
 };
 #[cfg(feature = "components")]
-pub use components::virtual_list::{virtual_list, virtual_text_list, TextListCache, VirtualList};
-mod custom;
+pub use components::virtual_list::{
+    virtual_list, virtual_text_list, RowHeights, TextListCache, VirtualList,
+};
 #[cfg(feature = "widget-chart")]
 mod chart;
 #[cfg(feature = "widget-chart")]
 mod chart_history;
+mod custom;
 #[cfg(feature = "widget-chart")]
-pub use chart::{ChartAxes, ChartAxis, ChartCursor, ChartCursorDirection, ChartCursorTarget, ChartData, ChartRange, ChartSeries, ChartSpec, ChartType, ChartUpdateMode, ChartValue};
+pub use chart::{
+    ChartAxes, ChartAxis, ChartCursor, ChartCursorDirection, ChartCursorTarget, ChartData,
+    ChartRange, ChartSeries, ChartSpec, ChartType, ChartUpdateMode, ChartValue,
+};
 #[cfg(feature = "widget-textarea")]
 mod text_options;
 #[cfg(feature = "widget-textarea")]
@@ -197,13 +202,16 @@ use core::fmt;
 /// Native media decoding can also report `InvalidProperty` during mount or
 /// update. Native failures delete the affected partial subtree before returning.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum UiError {
     /// Two siblings use the same `Key::Named` or `Key::Id` value.
     DuplicateKey,
     /// A property cannot be represented safely or violates its range.
     InvalidProperty,
-    /// LVGL could not allocate an object or an event registration.
+    /// Native allocation or a fallible Rust reservation failed.
     Allocation,
+    /// The viewport and overscan exceed the configured list budget.
+    RowBudgetExceeded { required: usize, limit: usize },
     /// A mutating `Ui` method was called while a reconcile was in progress.
     Reentrant,
     /// The display has no active screen.
@@ -215,7 +223,10 @@ impl fmt::Display for UiError {
         let text = match self {
             UiError::DuplicateKey => "duplicate sibling key",
             UiError::InvalidProperty => "invalid widget property",
-            UiError::Allocation => "LVGL allocation failed",
+            UiError::Allocation => "allocation failed",
+            UiError::RowBudgetExceeded { required, limit } => {
+                return write!(f, "list needs {required} buffered rows, limit is {limit}")
+            }
             UiError::Reentrant => "reentrant UI mutation",
             UiError::DisplayUnavailable => "display has no active screen",
         };
@@ -223,8 +234,23 @@ impl fmt::Display for UiError {
     }
 }
 
-#[cfg(feature = "nightly")]
 impl core::error::Error for UiError {}
 
 #[cfg(feature = "widget-chart")]
-pub use crate::chart_history::{ChartHistory, ChartHistoryError, ChartHistorySnapshot, ChartSample, ChartSampleKind};
+pub use crate::chart_history::{
+    ChartHistory, ChartHistoryError, ChartHistorySnapshot, ChartSample, ChartSampleKind,
+};
+
+/// Build a heterogeneous array of typed or erased children. Each expression
+/// is evaluated once in source order. Erasure itself does not allocate.
+///
+/// ```
+/// use rs_lvgl_ui::prelude::*;
+/// let page: View<()> = column(views![typed::label("Title"), typed::button("Done"), label("Info")]);
+/// ```
+#[macro_export]
+macro_rules! views {
+    ($($child:expr),* $(,)?) => {
+        [$( $crate::Node::into_view($child) ),*]
+    };
+}

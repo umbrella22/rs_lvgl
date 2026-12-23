@@ -1,11 +1,12 @@
 # Optional EmbedScope integration
 
-For rs_lvgl 0.13 applications, expose UI inspection through an application-owned
+For rs_lvgl 0.17 applications, expose UI inspection through an application-owned
 adapter. Default `escope-lvgl` accepts an application `TreeSource` without linking
 another LVGL provider. Read tree data from the application's UI thread and copy
 actual display pixels into an owned capture. Before using a native SDK adapter,
 verify that its resolved dependencies use the application's exact LVGL provider
-and source. `escope-lvgl 0.6/native` uses `rs_lvgl_sys` 0.8. The standalone
+and source. Neither `escope-lvgl` 0.6.0 nor 0.6.1 supports `rs_lvgl_sys` 0.17
+with the `native` feature. The standalone
 `examples/embedscope` application uses the released 0.6 SDK with an application
 `TreeSource` for semantic names.
 

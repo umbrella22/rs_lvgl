@@ -2,10 +2,13 @@ use crate::{sys, Display};
 use core::{fmt, ptr::NonNull, time::Duration};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum PeriodError {
     InvalidPeriod,
     TimerUnavailable,
 }
+impl core::error::Error for PeriodError {}
+
 impl fmt::Display for PeriodError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "timer period: {:?}", self)

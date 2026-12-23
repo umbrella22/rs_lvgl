@@ -75,6 +75,7 @@ impl PixelBuffer {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum DisplayConfigError {
     Uninitialized,
     InvalidDimensions,
@@ -87,6 +88,8 @@ pub enum DisplayConfigError {
     NativeAllocation,
     NativeConfiguration,
 }
+
+impl core::error::Error for DisplayConfigError {}
 
 impl fmt::Display for DisplayConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -169,8 +172,8 @@ impl BufferLayout {
         if minimum < row
             || stride < minimum
             || stride > u16::MAX.into()
-            || stride % sys::LV_DRAW_BUF_STRIDE_ALIGN != 0
-            || stride % pixel_alignment != 0
+            || !stride.is_multiple_of(sys::LV_DRAW_BUF_STRIDE_ALIGN)
+            || !stride.is_multiple_of(pixel_alignment)
         {
             return Err(DisplayConfigError::InvalidStride);
         }

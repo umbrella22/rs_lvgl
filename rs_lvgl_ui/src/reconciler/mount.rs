@@ -74,6 +74,15 @@ pub(super) fn create_inner<M: Clone + 'static>(
         ..
     } = node;
 
+    // Reserve before native creation so a failed batch has nothing to retire.
+    let child_count = children.len();
+    #[cfg(feature = "components")]
+    let child_count = child_count + text_rows.as_ref().map_or(0, |r| r.0.len());
+    let mut mounted_children = Vec::new();
+    mounted_children
+        .try_reserve_exact(child_count)
+        .map_err(|_| UiError::Allocation)?;
+
     let tag = widgets::tag(&kind);
     let (mut props, entry) = widgets::into_props(kind);
     widgets::retain_static_text(&mut props, static_text);
@@ -192,9 +201,6 @@ pub(super) fn create_inner<M: Clone + 'static>(
     };
 
     counters.created += 1;
-    let child_count = children.len();
-    #[cfg(feature = "components")]
-    let child_count = child_count + text_rows.as_ref().map_or(0, |r| r.0.len());
     let mut mounted = MountedNode {
         obj,
         key,
@@ -228,7 +234,7 @@ pub(super) fn create_inner<M: Clone + 'static>(
         retained,
         pages,
         custom: custom.map(alloc::boxed::Box::new),
-        children: Vec::with_capacity(child_count),
+        children: mounted_children,
         count: 1,
         customs: usize::from(lifecycle),
     };

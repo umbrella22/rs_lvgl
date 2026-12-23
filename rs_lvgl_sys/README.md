@@ -6,7 +6,7 @@ It can be used without `rs_lvgl`, `rs_lvgl_ui` or a Rust UI runtime.
 
 ```toml
 [dependencies]
-rs_lvgl_sys = "0.13.0"
+rs_lvgl_sys = "0.17.0"
 ```
 
 A C compiler and libclang are required. SDL and the C++ ThorVG provider are optional capabilities.

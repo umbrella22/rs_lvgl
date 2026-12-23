@@ -1,6 +1,6 @@
-//! Rust bindings for vendored LVGL 9.6.1. Call [`init`] on the UI thread before
+//! Rust bindings for vendored LVGL 9.6.1. Use [`Lvgl`] or call [`init`] before
 //! creating native resources. All native operations and destructors must run
-//! on that thread. Display and object handles borrow native state.
+//! on the same UI thread. Display and object handles borrow native state.
 //!
 //! ```compile_fail,E0373
 //! fn register(b: &mut rs_lvgl::widgets::Button<'_>) {
@@ -29,7 +29,6 @@
 //!
 #![cfg_attr(not(test), no_std)]
 #![cfg_attr(feature = "nightly", feature(cfg_accessible))]
-#![cfg_attr(feature = "nightly", feature(error_in_core))]
 
 pub use rs_lvgl_sys as sys;
 
@@ -71,7 +70,9 @@ pub use support::*;
 
 mod display;
 mod functions;
+mod runtime;
 mod support;
+pub use runtime::{Lvgl, RuntimeError};
 
 pub mod font;
 pub mod input_device;
@@ -86,12 +87,7 @@ pub mod timer;
 /// Initialize LVGL after platform startup. Call on the single UI thread.
 /// Repeated calls in the same native lifecycle have no effect.
 pub fn init() {
-    // SAFETY: the platform serializes LVGL initialization and use.
-    unsafe {
-        if !is_initialized() {
-            sys::lv_init();
-        }
-    }
+    runtime::start_platform();
 }
 
 /// Query the linked native instance, including initialization by C code.
@@ -112,12 +108,10 @@ pub fn is_initialized() -> bool {
 /// After calling, ensure existing LVGL-related values are not accessed even if
 /// LVGL is reinitialized, including through their destructors.
 /// All loaded native font resources and their clones must also be released.
+/// Release any lifecycle controller first. Owners should use [`Lvgl::shutdown`].
 pub unsafe fn deinit() {
-    unsafe {
-        if is_initialized() {
-            rs_lvgl_sys::lv_deinit();
-        }
-    }
+    // SAFETY: the platform has retired every native alias and pending operation.
+    unsafe { runtime::stop_platform() };
 }
 
 #[cfg(test)]

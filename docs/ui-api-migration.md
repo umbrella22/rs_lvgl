@@ -1,180 +1,114 @@
-# Migrating from 0.9.0 to 0.13.0
+# Migrating from 0.13.0 to 0.17.0
 
-This is the single migration guide for the cumulative 0.10–0.13 changes.
-Update all direct rs_lvgl dependencies to 0.13.0 together. Check the application
-lockfile for a single native provider. Applications upgrading from 0.8.1 should
-also review the [0.9.0 raw API changes](../CHANGELOG.md#090--2026-12-21).
-
-The native build uses bindgen with runtime libclang and rustfmt output.
-If another build dependency enables bindgen's optional prettyplease formatter,
-check the resolved versions with `cargo tree -e features -i bindgen`. For
-bindgen 0.73.2, prettyplease 0.2 uses syn 2 and prettyplease 0.3 uses syn 3.
-Mismatched pairs can produce a `ParseQuote` error before LVGL builds.
-
-The independent [EmbedScope example](../examples/embedscope/README.md)
-uses the registry crates with an application `TreeSource`. Keep the published
-EmbedScope 0.6.0 native provider disabled so the application links one LVGL.
-
-### Generated method coverage
-
-The build reports skipped signatures in `OUT_DIR/omitted-methods.txt`.
-For C variadic formatters, format text in Rust and use a plain setter.
-Pointer arrays and retained image or chart data need explicit ownership.
-The UI retains button maps, image sources and animation frames in
-[widget state](../rs_lvgl_ui/src/widgets/retained.rs). Opaque user data,
-untyped symbols and unaudited returned pointers remain raw operations.
-The omission list describes the generator only. Handwritten adapters and
-the linked native features determine what an application can use.
-
-## Select the native capabilities
-
-Start with the following registry dependencies for a slider application.
+This guide covers the cumulative 0.14–0.17 changes. Use Rust 1.88 or newer.
+Upgrade all direct dependencies on the four crates together. Include any
+adapters with a direct `rs_lvgl_sys` dependency. An adapter pinned to 0.13
+needs a compatible release or a source update. A Cargo patch alone cannot
+satisfy an incompatible version range.
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.13.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = { version = "0.13.0", default-features = false, features = ["alloc", "widget-slider"] }
+rs_lvgl = { version = "0.17.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = { version = "0.17.0", default-features = false, features = ["alloc", "components"] }
 ```
 
-| Previous setting | Action |
-| --- | --- |
-| `rs_lvgl_sys/minimal-config` | Remove it. Disable defaults on every dependency that would enable a preset. Add individual widgets and fonts as needed. |
-| Vendored defaults | `rs_lvgl_sys` and `rs_lvgl` default to `widgets-vendored` and `fonts-vendored`. Each is independently selectable. The core keeps label, button and Montserrat 14. The official widgets demo adds both presets. |
-| UI defaults | The UI requests its own widget and font features. A direct raw dependency can add native widgets without exposing their typed UI constructors. |
-| `unsafe_no_autoinit` or `no-autoinit` | Remove both. Explicit startup applies on every platform. |
-| `drivers`, `custom_timer`, `use-vendored-config`, raw `rust_timer` | Remove these switches. Choose `sdl` for the SDL backend, `rs_lvgl/rust_timer` for a Rust clock, or supply ticks with `tick_inc`. The bundled header is selected when no application header is supplied. |
-| `custom_allocator` | Remove this switch. Unsafe teardown is available in every build and requires all native resources to have finished using the heap. |
-| `lvgl_alloc` | The application owns global allocator selection. This feature uses Rust boxes and exposes `rs_lvgl::LvglAlloc`. Read its unsafe constructor contract before installing one. |
+Inspect `cargo tree -e features -i rs_lvgl_sys`
+for a single linked provider with the intended native capabilities. Existing
+additive presets and explicit configuration headers are unchanged. The
+[independent EmbedScope example](../examples/embedscope/README.md) remains
+a consumer of the 0.13 series with its own lockfile.
 
-Cargo combines capabilities for the same resolved native provider. Check
-`cargo tree -e features -i rs_lvgl_sys` in your application. An explicit
-`LVGL_CONFIG_PATH` remains authoritative. Enable requested features and
-native prerequisites in the header. See the [native guide](../rs_lvgl_sys/README.md).
+## Choose one event loop
 
-## Link the platform C runtime
+Existing platform loops can keep `rs_lvgl::init()`, one clock source and
+`timer_handler()`. Call init on the UI thread after preparing clocks and
+memory. `Group::default`, native `Style::default`, `tick_inc` and
+`timer::update_clock` panic if called before startup. Fractional ticks reset
+on a new Rust lifecycle and on attachment to an existing host.
 
-`rs_lvgl_sys` no longer defines the unprefixed C string symbols. On ESP-IDF,
-remove any `CONFIG_LIBC_OPTIMIZED_MISALIGNED_ACCESS=n` workaround used to
-avoid duplicate definitions of `strcmp`, `strcpy`, `strncmp` and `strncpy`.
-Rebuild the Rust archive and relink the firmware.
-
-For freestanding targets, check the final link for unresolved C runtime
-calls from the compiler, optional libraries and application sources. Provide
-the required functions in the platform runtime. LVGL's built-in string
-backend implements `lv_str*` functions. It does not supply a general libc.
-
-## Start and stop on one UI thread
-
-Initialize clocks and the application heap first. Call `rs_lvgl::init()` before
-allocating native styles, registering displays or creating widgets. Repeating
-the call in one lifecycle is allowed. `is_initialized()` observes the linked
-LVGL instance. Handle `DisplayConfigError::Uninitialized` in exhaustive matches.
-An explicitly installed LVGL allocator requires serialized allocation and a
-live heap from first allocation through last free. Keep the platform allocator
-if Rust can allocate before startup or after native teardown.
+For exclusive dispatch, choose unsafe `Lvgl::init()` for a stopped instance
+or unsafe `Lvgl::attach()` for one started by the host. Serialize all native
+access and destructors on one thread. Stop competing pumps first. Neither
+controller can move to another thread. Keep it alive and call `step` once
+per iteration, then drain UI messages. Pass zero elapsed time if your
+platform already supplies the clock.
 
 ```rust
-use rs_lvgl::{widgets::Button, Display, Event, LvResult};
+use core::time::Duration;
+use rs_lvgl::{Lvgl, RuntimeError};
 
-fn setup() -> LvResult<Display> {
-    rs_lvgl::init();
-    let display = Display::register::<_, 1024>(32, 32, |_| {})?;
-    let mut button = Button::new()?;
-    let mut clicks = 0u32;
-    button.on_event(move |event| {
-        if event == Event::Clicked {
-            clicks = clicks.saturating_add(1);
-        }
-    })?;
-    Ok(display)
+pub fn pump<const OWNED: bool>(
+    controller: &mut Lvgl<OWNED>,
+    elapsed: Duration,
+) -> Result<u32, RuntimeError> {
+    controller.step(elapsed)
 }
 ```
 
-Dropping a display handle leaves the native display alive. Unmount UI trees
-and finish callbacks, pending flushes and DMA/GPU work before unsafe deletion
-or deinitialization. Retire every alias and release resources before teardown.
-Never reuse native handles across initialization cycles. See the
-[display contract](display.md).
+A second claim returns `Busy`. Starting an already live, unclaimed instance
+returns `AlreadyInitialized`. Attaching to a stopped instance returns
+`Uninitialized`. Recursive dispatch returns `Reentrant` before consuming
+elapsed time. The free `try_timer_handler()` exposes these dispatch errors.
+The free and UI `timer_handler()` return zero on recursive dispatch and
+`NO_TIMER_READY` when stopped or claimed. Keep the platform loop for
+`Screens::timer_handler`, which also collects retiring pages.
 
-## Migrate imperative wrappers
+Dropping a controller only releases its claim. Dropping a display handle
+leaves native state alive. Unmount UI trees, finish callbacks and outstanding
+flushes, DMA and GPU work, release resources and retire all aliases before
+unsafe deletion or shutdown. Only the owning controller exposes
+`unsafe { controller.shutdown() }`. An attached host owns teardown. Release
+any claim before calling platform `deinit`. See the
+[complete display example](../rs_lvgl/examples/byte_display.rs).
 
-- `Obj::create` and generated constructors borrow a parent by shared reference.
-  `new()` uses the active screen directly. LVGL owns the native object.
-- `on_event(move |event| ...)` receives only the event. Each registration owns
-  its own capture until native deletion. Child events and reentry into the
-  same listener are skipped. Other listeners still run. Leave object user data
-  to the application. Pointer and encoder readers also require owned or
-  `'static` captures. Callbacks and capture destructors must never unwind.
-  Custom `InputDriver` implementations now require `unsafe impl` and must
-  guarantee live descriptors. Remove `set_descriptor` and matches on the
-  retired `LvError::AlreadyInUse`. Normally drop devices outside their read
-  callbacks. Dropping a handle during its active read detaches the reader and
-  defers native deletion to the device timer or teardown. Keep servicing
-  timers. Never delete an active device through the raw API.
-- Handle `event_send`'s result. Parameterless click, short click, long press,
-  long press repeat and value change are supported. Other codes return
-  `LvError::InvalidEvent`. Use the raw API with the required event data if needed.
-- Use `set_text` for temporary strings. Retaining static setters such as
-  `set_text_static` require `&'static CStr`. Raw buffer, callback pointer and
-  unaudited string methods require the documented unsafe contracts.
-  `Keyboard::set_textarea` requires the target to stay live until rebinding
-  or keyboard deletion. Message-box close operations can invalidate descendants.
-- A native `rs_lvgl::style::Style` owns its font and native property storage.
-  It cannot be shallow-cloned. Use static storage for `Widget::add_style`
-  and grid descriptors. Replace `CoordDesc::from_values(tracks, true)` with
-  `CoordDesc::grid(tracks)`. Avoid attaching temporary styles or leaking a new
-  allocation on each frame. Prefer UI patches for dynamic styling.
-- Native `Animation<F>` owns the pending closure. Keep its target alive through
-  `start()?`. The running animation uses the native object address and releases
-  its capture on deletion. Durations and delays must be whole milliseconds
-  representable by `u32`. Handle `LvError::InvalidDuration`.
-- `timer::update_clock(&clock)` returns unit. Remove `?` and `.unwrap()` at
-  call sites. Long uptime still wraps at the native counter boundary.
+## Update error matches and typed children
 
-## Migrate declarative views
+Remove `rs_lvgl_ui/nightly`. Stable Rust now provides `core::error::Error`
+for `LvError`, `DisplayError`, `DisplayConfigError`, `PeriodError` and
+`UiError`. Add a fallback arm in downstream matches on these non-exhaustive
+enums. The separate native nightly font feature is unchanged.
 
-Use ordinary constructors for heterogeneous arrays. Use typed constructors
-where a widget-specific modifier should be checked at compile time. Both build
-the same descriptor. A single `.child(...)` accepts a typed node directly.
-Explicit `.into_view()` is needed when mixing different typed nodes in a Rust
-array, before the array reaches the constructor.
+Use `views!` to erase mixed children after widget-specific checks. It
+evaluates each expression once and returns an array. Individual
+`.into_view()` calls still work.
 
 ```rust
-use rs_lvgl_ui::{column, style, typed, View};
+use rs_lvgl_ui::prelude::*;
 
-fn settings() -> View<u8> {
-    let accent = style().padding(4).shadow_width(2);
-    column([])
-        .child(typed::label("Settings").style(accent.clone()))
-        .child(typed::button("Apply").style(accent).on_click(1))
+pub fn actions() -> View<()> {
+    column(views![typed::label("Account"), typed::button("Save"), label("Ready")])
 }
 ```
 
-- `rs_lvgl_ui::Style` implements `Clone` and no longer implements `Copy`.
-  Clone before reuse. Common properties remain inline. Extended properties share
-  a lazily allocated block until a write requires a private copy.
-- Replace the obsolete `Handlers<M>` enum and `ValueChangedHandler<M>` alias with the appropriate `on_*` methods.
-  Passive nodes store one optional pointer. The first handler allocates the
-  handler set. Capturing closures may allocate separately.
-- Replace `Panel::action` with `Panel::header_action`.
-- An update can still rebuild an entire view. Verify peak usage and allocation
-  counts on representative workloads. Descriptor layout alone cannot predict
-  stack usage or heap fragmentation on a device.
+## Budget long lists
 
-## Build integrations and checks
+Fixed-height lists can keep `.item_height(n)`. With `components`, build a
+`RowHeights::new(&heights)?` index once per geometry change and pass it
+to `.row_heights(&index)` for variable rows. Use one positive pixel height
+per record. Reordering records requires a matching index. A window includes
+partially visible rows and overscan. Set `.max_rows(n)` to reject a larger
+window before calling the row builder or touching the text cache. Handle
+`UiError::RowBudgetExceeded { required, limit }` by changing the geometry
+or the budget. The limit counts rows only.
 
-The wrapper consumes only linked target metadata. Remove uses of
-`rs_lvgl_sys::_bindgen_raw_src()`. Direct generator integrations can call
-`CodeGen::from(&bindings)?.generate()` for tokens and sorted omissions.
-The wrapper writes `OUT_DIR/omitted-methods.txt` and reports its location
-when a candidate method cannot be generated. Inspect names and reasons when
-updating native inputs. Handwritten methods and non-widget functions are
-outside that report.
+Use `virtual_text_list` instead of constructing `WidgetKind::SharedLabel`
+directly. Its payload now holds short UTF-8 lines inline. Continue advancing
+the cache revision when data, order or formatting changes. See
+[window reuse](ui-composition.md#reusing-formatted-lines).
 
-```sh
-cargo test --workspace --locked -- --test-threads=1
-cargo check -p rs_lvgl_ui --locked --examples --features showcase,rust_timer
-python3 scripts/check-ui-api.py --locked
-python3 scripts/check-ui-leaks.py --locked
-python3 scripts/check-ui-costs.py --locked
-```
+## Update generator integrations
+
+Replace tuple destructuring of `CodeGen::generate()` with field access on
+`Generation` using `.tokens`, `.omissions` and `.inventory`. The internal
+`Rusty`, `WrapperError`, `WrapperResult`, `LvWidget`, `LvFunc`, `LvArg`
+and `LvType` are private. Replace `get_widgets`, `get_function_names` and
+`load_func_defs` with the widget inventory for coverage checks. For a full
+function list, inspect the linked target's bindgen output directly.
+
+The build emits `OUT_DIR/widget-api.txt` and `OUT_DIR/omitted-methods.txt`.
+The inventory records native widget signatures and either generated Rust
+declarations, a handwritten marker or an omission reason. Handwritten Rust
+signatures and non-widget APIs are outside this comparison. Run
+`python3 scripts/check-widget-api.py` on the bundled configuration and review
+the diff before regenerating baselines. Use
+`python3 scripts/check-ui-api.py --locked` for consumer compile checks.

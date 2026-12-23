@@ -1,7 +1,7 @@
 # rs_lvgl_ui
 
-For the 0.13.0 API, see the
-[migration guide](../docs/ui-api-migration.md) for changes since 0.9.0.
+For the 0.17.0 API, see the
+[migration guide](../docs/ui-api-migration.md) for changes since 0.13.0.
 Initialize LVGL with `rs_lvgl::init()` on the UI thread before creating a display.
 
 The [browser studio](https://umbrella22.github.io/rs_lvgl_website/en/studio.html) is built from a separately pinned website checkout. The native Studio in this source has eleven pages; deployment of its new depth pages to the website is separate. See the [site build instructions](https://github.com/umbrella22/rs_lvgl_website).
@@ -75,7 +75,7 @@ without expanding the UI API. Application headers remain authoritative.
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.13.0"
+version = "0.17.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-20",
@@ -229,6 +229,11 @@ item with `.into_view()`. See [composition and forms](../docs/ui-composition.md)
   reorders. Keys must be unique among siblings. A key change on a node that is
   updated in place (the root or a tab page) replaces its native subtree, like a
   kind change.
+- Reordering the same sibling keys reuses the mounted child vector. Budget
+  extra memory for the incoming view, key lookups, permutation indices and
+  native move planning. Inserting or removing keys can still require a second
+  contiguous mounted vector. On small heaps, track the largest free block
+  during updates alongside total free bytes.
 - A passive node stores one optional handler pointer. The first handler
   allocates a set. Capturing closures can require additional allocations.
 - Clone a reusable `Style` before passing it to multiple nodes. Common properties
@@ -397,8 +402,8 @@ overlay building blocks:
 
 | Module | Kind | Purpose |
 | --- | --- | --- |
-| `virtual_text_list` | controlled offset | Fixed-height text with recycled, noninteractive labels |
-| `virtual_list` | controlled offset | Fixed-height vertical rows, built only for the viewport and its overscan |
+| `virtual_text_list` | controlled offset | Fixed or indexed text with recycled, noninteractive labels |
+| `virtual_list` | controlled offset | Fixed or indexed vertical rows, built only for the viewport and its overscan |
 | `list` | stateless | `list`, `section` and `ListItem` rows with icon, text, detail or trailing node, chevron, pressed and selected styles |
 | `panel` | stateless | `Panel`: title, header actions (`icon_button`) and a content area |
 | `nav` | stateful | `NavState<P>` page stack, `NavMsg<P>`, `link` rows and a `view` with a back button |
@@ -424,7 +429,7 @@ and `trailing` retain their keys, explicit styles and actions. Panel
 
 See `examples/components.rs` for a settings app using these slots.
 
-### Fixed-height virtual lists
+### Virtual lists
 
 For a long list, keep the scroll position in the app and pass the latest
 `ScrollOffset.y` back on render. A row builder can borrow the model.
@@ -448,10 +453,18 @@ Each row has an absolutely positioned clipping container. With keypad
 input enabled, focus a mounted widget by its explicit key. Jump and render
 before focusing an off-window row. Off-window rows unmount, so keep edits
 and selection in the model. The default buffer is two rows on each side.
-Keep the viewport height and row height fixed in positive pixels and leave
-the list's padding, gap and scroll handler intact. Variable heights are
-unsupported. Invalid dimensions and native coordinate overflow return
-`UiError::InvalidProperty` before the first row is built.
+Use a positive pixel viewport and leave padding, gap and the scroll handler
+intact. For variable rows, replace `.item_height(24)` with
+`.row_heights(&index)`. Build `RowHeights::new(&heights)?` outside the render
+loop with one positive `i16` pixel height per row. Rebuild it when geometry
+or order changes. Invalid dimensions, count mismatches and native coordinate
+overflow return `UiError::InvalidProperty` before the first row is built.
+
+Both list types accept `.max_rows(limit)`. This optional budget counts
+visible and overscan rows, including partially visible rows. If exceeded,
+`window_at`, `view` and `view_cached` return
+`UiError::RowBudgetExceeded { required, limit }` before formatting or changing
+the cache. The extent marker and any descendants of a row are separate.
 
 Use `offset_for(index)?` on the configured builder to jump to a row. The
 last page stops at the content boundary. For native scrolling alone,
@@ -483,7 +496,7 @@ in the app. Replace the `view` call with
 hit skips the string builder. Advance the revision whenever the same index
 can produce different text, including a sort or locale change. Call
 `clear()` when unloading the data. Prefer `view` for frequent full changes
-or disjoint jumps, where shared strings cost extra allocations. See
+or disjoint jumps with long strings. See
 [window reuse](../docs/ui-composition.md#reusing-formatted-lines).
 
 The font override is optional. For repeated glyphs, create
@@ -495,6 +508,13 @@ masks of up to 192 bytes each plus metadata. Use
 only the metric cache. Release the UI and all font
 clones before deinitialization. Profile the actual character set to decide
 whether the cache earns its RAM cost.
+
+Cached text windows reuse private label slots when the number of visible
+rows changes. Shrinking deletes surplus native labels immediately. The
+mounted vector retains capacity for the largest recent window until that
+list is replaced. Set `max_rows` to bound the window, including overscan.
+See [PARTIAL buffer sizing](../docs/display.md#sizing-a-partial-buffer-for-scrolling)
+to compare draw memory, task stack headroom and flush count.
 
 For dedicated full-screen lists, see [retained scrolling](../docs/display.md#retained-scrolling)
 for the separate display contract and memory budget.

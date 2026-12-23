@@ -14,6 +14,9 @@ pub enum CoreError {
 type Result<T> = result::Result<T, CoreError>;
 
 pub(crate) fn disp_get_default() -> Result<Display> {
+    if !crate::is_initialized() {
+        return Err(CoreError::ResourceNotAvailable);
+    }
     let disp_ptr = unsafe { rs_lvgl_sys::lv_display_get_default() };
     Ok(Display::from_raw(
         NonNull::new(disp_ptr).ok_or(CoreError::OperationFailed)?,
@@ -39,6 +42,10 @@ pub(crate) fn get_str_act(disp: Option<&Display>) -> Result<Obj<'_>> {
 /// Sub-millisecond time not yet handed to LVGL, in nanoseconds (below 1 ms).
 static TICK_REMAINDER_NS: AtomicU32 = AtomicU32::new(0);
 
+pub(crate) fn reset_tick() {
+    TICK_REMAINDER_NS.store(0, Ordering::Relaxed);
+}
+
 /// Advance LVGL's tick by `tick_period`.
 ///
 /// LVGL counts whole milliseconds. The sub-millisecond part of each call is
@@ -52,6 +59,10 @@ static TICK_REMAINDER_NS: AtomicU32 = AtomicU32::new(0);
 /// of a millisecond.
 #[inline]
 pub fn tick_inc(tick_period: Duration) {
+    assert!(
+        crate::is_initialized(),
+        "initialize LVGL before advancing its clock"
+    );
     const NS_PER_MS: u32 = 1_000_000;
     // Both terms are below one second and one millisecond, so the sum fits u32.
     let sub_second = tick_period.subsec_nanos() + TICK_REMAINDER_NS.load(Ordering::Relaxed);
@@ -71,7 +82,8 @@ pub fn task_handler() {
     timer_handler();
 }
 
-/// Run LVGL's ready timers and report when the handler is next needed.
+/// Run ready timers. Returns zero for recursive calls and [`NO_TIMER_READY`]
+/// if stopped or managed by [`crate::Lvgl`]. Use [`try_timer_handler`] for details.
 ///
 /// Returns the milliseconds until the next unpaused timer is due, or
 /// [`NO_TIMER_READY`] when every timer is paused. A platform loop may sleep for
@@ -80,7 +92,16 @@ pub fn task_handler() {
 /// without the result.
 #[inline]
 pub fn timer_handler() -> u32 {
-    unsafe { rs_lvgl_sys::lv_timer_handler() }
+    match try_timer_handler() {
+        Ok(delay) => delay,
+        Err(crate::RuntimeError::Reentrant) => 0,
+        Err(_) => NO_TIMER_READY,
+    }
+}
+
+/// Run ready timers with explicit startup and recursive dispatch errors.
+pub fn try_timer_handler() -> core::result::Result<u32, crate::RuntimeError> {
+    crate::runtime::dispatch(Duration::ZERO, false)
 }
 
 /// Value returned by [`timer_handler`] when no unpaused timer exists.

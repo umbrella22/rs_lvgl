@@ -58,7 +58,7 @@ pub enum WidgetKind {
     /// A label whose text is retained by the virtual text window.
     #[cfg(feature = "components")]
     SharedLabel {
-        text: alloc::rc::Rc<str>,
+        text: crate::components::virtual_list::CachedText,
         text_overflow: TextOverflow,
     },
     Button {

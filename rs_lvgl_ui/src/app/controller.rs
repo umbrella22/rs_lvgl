@@ -193,7 +193,9 @@ impl<M: Clone + 'static> Ui<M> {
         Ok(())
     }
 
-    /// Thin wrapper over `lv_timer_handler`.
+    /// Run native timers in a platform-managed loop. While a
+    /// [`rs_lvgl::Lvgl`] controller is live this returns
+    /// [`rs_lvgl::NO_TIMER_READY`]. Use the controller's `step` instead.
     ///
     /// Callbacks dispatched here only enqueue messages; call [`Ui::drain`]
     /// afterwards to update application state. The busy guard rejects a nested
@@ -203,8 +205,7 @@ impl<M: Clone + 'static> Ui<M> {
         let Ok(_guard) = enter(&self.busy) else {
             return 0;
         };
-        // SAFETY: the platform calls this on the single UI thread.
-        unsafe { rs_lvgl_sys::lv_timer_handler() }
+        rs_lvgl::timer_handler()
     }
 
     /// Change the theme used by subsequent `view` calls.

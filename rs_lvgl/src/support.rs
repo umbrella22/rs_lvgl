@@ -2,7 +2,6 @@ use crate::display::DisplayError;
 use crate::{sys, NativeObject};
 use core::cell::{Cell, RefCell};
 use core::convert::{TryFrom, TryInto};
-#[cfg(feature = "nightly")]
 use core::error::Error;
 use core::fmt;
 #[cfg(feature = "embedded_graphics")]
@@ -11,6 +10,7 @@ use embedded_graphics::pixelcolor::{Rgb565, Rgb888};
 pub type LvResult<T> = Result<T, LvError>;
 
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Debug)]
+#[non_exhaustive]
 pub enum LvError {
     InvalidReference,
     InvalidDuration,
@@ -35,7 +35,6 @@ impl fmt::Display for LvError {
     }
 }
 
-#[cfg(feature = "nightly")]
 impl Error for LvError {}
 
 impl From<DisplayError> for LvError {

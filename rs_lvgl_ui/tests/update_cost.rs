@@ -291,7 +291,6 @@ fn styled_measurements() {
     ui.mount(&app).unwrap();
     ui.update(&app).unwrap();
     // Prime both key orders and themes before measuring steady-state updates.
-    // The first reorder releases excess child-vector capacity from mounting.
     app.reversed = true;
     ui.update(&app).unwrap();
     app.reversed = false;
@@ -355,4 +354,39 @@ fn styled_measurements() {
     drop(ui);
     // SAFETY: no UI or pending asynchronous rendering remains on this display.
     unsafe { display.delete() };
+}
+
+#[cfg(feature = "components")]
+#[test]
+fn disjoint_short_text_windows() {
+    let cache = TextListCache::default();
+    // Exactly ten buffered rows, including overscan. The formatter allocates
+    // one short String per miss. Measure descriptor construction only.
+    let build = |y| {
+        virtual_text_list(10_000, |i| format!("{i:05}"))
+            .item_height(20)
+            .height(px(120))
+            .overscan(2)
+            .view_cached(y, &cache, 0, |s| s)
+            .unwrap()
+    };
+    drop(build(200));
+    for (name, stride) in [("jump", 400), ("slide", 20), ("stationary", 0)] {
+        drop(build(200));
+        let before = begin();
+        for i in 1..=100 {
+            drop(std::hint::black_box(build(200 + i * stride)));
+        }
+        let (calls, bytes, peak, _) = end(before);
+        println!("LIST_MEASURE {name} calls={calls} bytes={bytes} peak={peak}");
+        let limit = match name {
+            "jump" => 1400,
+            "slide" => 500,
+            _ => 400,
+        };
+        assert!(
+            calls <= limit,
+            "window allocation budget exceeded for {name}: {calls}"
+        );
+    }
 }

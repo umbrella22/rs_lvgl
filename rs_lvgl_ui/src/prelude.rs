@@ -14,13 +14,9 @@
 
 #[cfg(feature = "components")]
 pub use crate::components;
-#[cfg(feature = "components")]
-pub use crate::{
-    virtual_list, virtual_text_list, PanelError, PanelScroll, RetainedScroll, ScrollDamage,
-    ScrollPanel, TextListCache, VirtualList,
-};
 pub use crate::constructors::*;
 pub use crate::typed;
+pub use crate::views;
 #[cfg(feature = "widget-gif")]
 pub use crate::Gif;
 #[cfg(feature = "widget-image")]
@@ -42,6 +38,11 @@ pub use crate::{
     TextDecoration, TextOverflow, Theme, Tile, TransitionProperty, Ui, UiError, UiStats, View,
     ANIMATED_IMAGE_MAX_FRAMES, ANIMATION_REPEAT_INFINITE, SPINBOX_MAX_DIGITS,
     TABLE_MAX_CELLS_PER_AXIS,
+};
+#[cfg(feature = "components")]
+pub use crate::{
+    virtual_list, virtual_text_list, PanelError, PanelScroll, RetainedScroll, RowHeights,
+    ScrollDamage, ScrollPanel, TextListCache, VirtualList,
 };
 #[cfg(feature = "widget-barcode")]
 pub use crate::{Barcode, BarcodeEncoding};

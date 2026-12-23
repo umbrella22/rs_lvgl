@@ -37,7 +37,14 @@ fn main() {
     }
 
     let codegen = CodeGen::from(&widgets_impl).unwrap();
-    let (code, omissions) = codegen.generate();
+    let generated = codegen.generate();
+    let code = generated.tokens;
+    let omissions = generated.omissions;
+    std::fs::write(
+        out_path.join("widget-api.txt"),
+        generated.inventory.join("\n") + "\n",
+    )
+    .expect("write widget API inventory");
     let report = out_path.join("omitted-methods.txt");
     std::fs::write(&report, omissions.join("\n")).expect("write omission report");
     if !omissions.is_empty() {

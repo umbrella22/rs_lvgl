@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.17.0 — 2026-12-23
+
+See the [migration guide](https://github.com/umbrella22/rs_lvgl/blob/v0.17.0/docs/ui-api-migration.md) for the cumulative changes since 0.13.0.
+
+### Breaking changes
+
+- Require Rust 1.88. Make the primary display, LVGL and UI errors
+  non-exhaustive and implement `core::error::Error` on stable Rust.
+  Remove the UI `nightly` feature.
+- Return `Generation` from codegen. Keep parsing types internal and compare
+  the default and core widget inventories in CI.
+- Require startup before tick updates and native group or style construction.
+  Reset fractional ticks at lifecycle boundaries and reject recursive dispatch.
+- Change the private label payload used by virtual text rows. Use the list
+  constructors instead of constructing `WidgetKind::SharedLabel` directly.
+
+### Added
+
+- Add an opt-in `tiled-transfer` experiment to the C3 PFD example.
+  It sends fewer pixels but completed fewer frames per second in the
+  [C3 comparison](https://github.com/umbrella22/rs_lvgl/blob/v0.17.0/examples/c3-pfd/PERFORMANCE.md#tiled-transfer-experiment).
+  The default transfer policy stays unchanged.
+- Plan up to two outgoing windows per band, copy byte-swapped RGB565
+  rows, stage one or two driver buffers and track frame completion with
+  the opt-in [transfer helpers](https://github.com/umbrella22/rs_lvgl/blob/v0.17.0/docs/display.md#planning-and-staging-panel-transfers).
+- Claim the UI loop with `Lvgl::init` or `Lvgl::attach`. Only an owning
+  controller exposes unsafe shutdown.
+- Mix typed and erased children with `views!`.
+- Index variable-height rows with `RowHeights`, limit buffered windows with
+  `max_rows` and store short cached lines inline.
+
+### Fixed
+
+- Reuse mounted storage when sibling keys are permuted. This removes the
+  second full child-vector allocation that could exhaust contiguous heap
+  during repeated reversals. Report failed mounted child reservations as
+  `UiError::Allocation`. Other allocations can still fail independently.
+- Reuse cached text slots across viewport size and row height changes,
+  creating or deleting only the difference in the buffered row count.
+
 ## 0.13.0 — 2026-12-22
 
 Upgrade all four crates together. This release combines the 0.10–0.13 changes.

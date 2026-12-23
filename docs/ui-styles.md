@@ -1,7 +1,7 @@
 # View styling and application actions
 
 This checkout uses flat style modifiers, reusable patches and component-specific
-action types. See the [migration guide](ui-api-migration.md) for changes since 0.9.0.
+action types. See the [migration guide](ui-api-migration.md) for changes since 0.13.0.
 
 ## Local properties and reusable patches
 

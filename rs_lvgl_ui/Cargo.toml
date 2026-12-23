@@ -1,8 +1,9 @@
 [package]
 name = "rs_lvgl_ui"
 description = "Declarative, typed Rust UI layer for LVGL 9.6 with keyed reconciliation."
-version = "0.13.0"
+version = "0.17.0"
 edition = "2021"
+rust-version = "1.88"
 license = "MIT"
 repository = "https://github.com/umbrella22/rs_lvgl"
 categories = ["embedded", "gui", "no-std"]
@@ -11,10 +12,10 @@ publish = ["crates-io"]
 readme = "README.md"
 
 [dependencies]
-rs_lvgl = { version = "0.13.0", path = "../rs_lvgl", default-features = false }
+rs_lvgl = { version = "0.17.0", path = "../rs_lvgl", default-features = false }
 # Request only UI capabilities here. Other direct dependencies can add
 # native capabilities through the same linked provider.
-rs_lvgl_sys = { version = "0.13.0", path = "../rs_lvgl_sys", default-features = false }
+rs_lvgl_sys = { version = "0.17.0", path = "../rs_lvgl_sys", default-features = false }
 cstr_core = { version = "0.2.6", default-features = false, features = ["alloc"] }
 cty = "0.2.2"
 
@@ -164,8 +165,6 @@ showcase = [
     "alloc", "widgets-all", "fonts-vendored", "capability-gallery",
     "font-montserrat-20", "font-montserrat-32",
 ]
-# Reserved for `core::error::Error` support on nightly toolchains.
-nightly = []
 
 # Examples and tests list the widget features they use, so builds with a
 # reduced widget set skip them instead of failing.

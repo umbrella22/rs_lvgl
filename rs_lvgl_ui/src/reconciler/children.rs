@@ -36,69 +36,23 @@ pub(super) fn reconcile_children<M: Clone + 'static>(
 ) -> Result<Vec<MountedNode<M>>, UiError> {
     #[cfg(feature = "components")]
     let new_children = if let Some(rows) = text_rows {
-        use crate::components::virtual_list::TextRows;
-        // The first child is the extent marker. Reuse only private label
-        // slots, falling back on any structural or native ordering change.
+        // Only the marker and private text slots can use this path. Public
+        // children and externally reordered objects require normal matching.
         let mut explicit = new_children;
         if explicit.len() == 1
-            && old_children.len() == 1 + rows.0.len()
+            && !old_children.is_empty()
             && old_children.iter().all(|old| old.key == Key::Auto)
+            && old_children[1..].iter().all(is_text_slot)
             && in_native_order(parent, &old_children, first_index)
         {
-            let result = (|| {
-                update(
-                    &mut old_children[0],
-                    explicit.pop().unwrap(),
-                    queue,
-                    counters,
-                    0,
-                )?;
-                for (i, (y, height, text)) in rows.0.into_vec().into_iter().enumerate() {
-                    let old = &mut old_children[i + 1];
-                    // Only the internal text pool can combine Row placement
-                    // and shared text. Its geometry and fixed style are known,
-                    // so even a disjoint jump only needs position and text.
-                    if let (
-                        crate::scroll::Placement::Row(old_y),
-                        super::Props::Label {
-                            text: crate::widgets::LabelText::Shared(previous),
-                            ..
-                        },
-                    ) = (old.interaction.placement, &old.props)
-                    {
-                        if old.style.height == crate::px(height) {
-                            if old_y != y {
-                                old.interaction.placement = crate::scroll::Placement::Row(y);
-                                old.interaction.placement.position_row(old.obj);
-                            }
-                            if !Rc::ptr_eq(previous, &text) {
-                                let props = super::Props::Label {
-                                    text: crate::widgets::LabelText::Shared(text),
-                                    text_overflow: crate::TextOverflow::Clip,
-                                };
-                                crate::widgets::apply_props::<M>(
-                                    old.obj,
-                                    old.parts,
-                                    &props,
-                                    Some(&old.props),
-                                    None,
-                                    &mut old.retained,
-                                )?;
-                                old.props = props;
-                            }
-                            continue;
-                        }
-                    }
-                    update(
-                        old,
-                        TextRows::label(height, y, text),
-                        queue,
-                        counters,
-                        i + 1,
-                    )?;
-                }
-                Ok(())
-            })();
+            let result = update_text_slots(
+                parent,
+                &mut old_children,
+                explicit.pop().unwrap(),
+                rows,
+                queue,
+                counters,
+            );
             if let Err(error) = result {
                 for child in old_children {
                     delete_subtree(child, counters);
@@ -112,16 +66,34 @@ pub(super) fn reconcile_children<M: Clone + 'static>(
     } else {
         new_children
     };
-    // A stable key sequence in native order needs neither a match map nor a
-    // reorder plan. Reuse the mounted vector, including for empty containers.
-    // Check native positions too: raw/custom code may have moved the objects.
-    let stable_order = old_children.len() == new_children.len()
+    // A stable key sequence needs no match map. A permutation needs only
+    // indices, not another contiguous allocation of all mounted children.
+    let same_order = old_children.len() == new_children.len()
         && old_children
             .iter()
             .zip(&new_children)
-            .all(|(old, new)| old.key == new.key)
-        && in_native_order(parent, &old_children, first_index);
-    if stable_order {
+            .all(|(old, new)| old.key == new.key);
+    let mut keyed = BTreeMap::new();
+    let reuse = if same_order {
+        true
+    } else {
+        for (index, child) in old_children.iter().enumerate() {
+            if let Some(key) = MatchKey::of(child.key) {
+                keyed.insert(key, index);
+            }
+        }
+        match align_permutation(&mut old_children, &new_children, &keyed) {
+            Ok(matched) => matched,
+            Err(error) => {
+                for old in old_children {
+                    delete_subtree(old, counters);
+                }
+                return Err(error);
+            }
+        }
+    };
+    if reuse {
+        drop(keyed);
         for (index, child) in new_children.into_iter().enumerate() {
             if let Err(error) = update(&mut old_children[index], child, queue, counters, index) {
                 // The parent has moved these children out. Every native object
@@ -132,19 +104,21 @@ pub(super) fn reconcile_children<M: Clone + 'static>(
                 return Err(error);
             }
         }
+        // Raw/custom code may have changed native order independently.
+        if !in_native_order(parent, &old_children, first_index) {
+            reorder(&old_children, first_index, counters);
+        }
         return Ok(old_children);
     }
 
-    // Explicit keys are looked up in O(log n); auto-keyed children match the
-    // next unused auto-keyed child in order.
-    let mut keyed: BTreeMap<MatchKey, usize> = BTreeMap::new();
-    for (index, child) in old_children.iter().enumerate() {
-        if let Some(key) = MatchKey::of(child.key) {
-            keyed.insert(key, index);
+    let mut result = Vec::new();
+    if result.try_reserve_exact(new_children.len()).is_err() {
+        for old in old_children {
+            delete_subtree(old, counters);
         }
+        return Err(UiError::Allocation);
     }
     let mut available: Vec<Option<MountedNode<M>>> = old_children.into_iter().map(Some).collect();
-    let mut result = Vec::with_capacity(new_children.len());
     let mut auto_cursor = 0usize;
 
     for (index, child) in new_children.into_iter().enumerate() {
@@ -207,6 +181,126 @@ pub(super) fn reconcile_children<M: Clone + 'static>(
         reorder(&result, first_index, counters);
     }
     Ok(result)
+}
+
+#[cfg(feature = "components")]
+fn is_text_slot<M: Clone + 'static>(old: &MountedNode<M>) -> bool {
+    matches!(old.interaction.placement, crate::scroll::Placement::Row(_))
+        && matches!(
+            &old.props,
+            super::Props::Label {
+                text: crate::widgets::LabelText::Shared(_),
+                ..
+            }
+        )
+}
+
+#[cfg(feature = "components")]
+fn update_text_slots<M: Clone + 'static>(
+    parent: NonNull<lv_obj_t>,
+    children: &mut Vec<MountedNode<M>>,
+    marker: Node<M>,
+    rows: crate::components::virtual_list::TextRows,
+    queue: &Rc<EventQueue<M>>,
+    counters: &mut Counters,
+) -> Result<(), UiError> {
+    use crate::components::virtual_list::TextRows;
+    use crate::scroll::Placement;
+    use crate::widgets::LabelText;
+
+    let count = 1 + rows.0.len();
+    children
+        .try_reserve_exact(count.saturating_sub(children.len()))
+        .map_err(|_| UiError::Allocation)?;
+    update(&mut children[0], marker, queue, counters, 0)?;
+    for (i, (y, height, text)) in rows.0.into_vec().into_iter().enumerate() {
+        let Some(old) = children.get_mut(i + 1) else {
+            let label = TextRows::label(height, y, text);
+            children.push(create(parent, label, queue, counters, i + 1)?);
+            continue;
+        };
+        // Private slots have fixed style and no handlers. Patch in the same
+        // position, text, height order as an ordinary label update.
+        if old.interaction.placement != Placement::Row(y) {
+            old.interaction.placement = Placement::Row(y);
+            old.interaction.placement.position_row(old.obj);
+        }
+        let super::Props::Label {
+            text: LabelText::Shared(previous),
+            ..
+        } = &old.props
+        else {
+            unreachable!("checked private text slot")
+        };
+        if !previous.unchanged(&text) {
+            let props = super::Props::Label {
+                text: LabelText::Shared(text),
+                text_overflow: crate::TextOverflow::Clip,
+            };
+            crate::widgets::apply_props::<M>(
+                old.obj,
+                old.parts,
+                &props,
+                Some(&old.props),
+                None,
+                &mut old.retained,
+            )?;
+            old.props = props;
+        }
+        if old.style.height != crate::px(height) {
+            // SAFETY: a live private row always owns an explicit positive
+            // pixel height on its default main selector.
+            unsafe { rs_lvgl_sys::lv_obj_set_style_height(old.obj.as_ptr(), i32::from(height), 0) };
+            old.style.height = crate::px(height);
+        }
+    }
+    // Keep capacity for the next boundary crossing, never hidden native rows.
+    for child in children.drain(count..) {
+        delete_subtree(child, counters);
+    }
+    Ok(())
+}
+
+/// Match before swapping so a changed key set can use the normal insert/delete
+/// path with the original indices. Auto siblings retain their relative order.
+fn align_permutation<M: Clone + 'static>(
+    old: &mut [MountedNode<M>],
+    new: &[Node<M>],
+    keyed: &BTreeMap<MatchKey, usize>,
+) -> Result<bool, UiError> {
+    if old.len() != new.len() {
+        return Ok(false);
+    }
+    let mut destinations = Vec::new();
+    destinations
+        .try_reserve_exact(old.len())
+        .map_err(|_| UiError::Allocation)?;
+    destinations.resize(old.len(), usize::MAX);
+    let mut auto = old
+        .iter()
+        .enumerate()
+        .filter(|(_, child)| child.key == Key::Auto);
+    for (to, child) in new.iter().enumerate() {
+        let from = match MatchKey::of(child.key) {
+            Some(key) => keyed.get(&key).copied(),
+            None => auto.next().map(|(i, _)| i),
+        };
+        let Some(from) = from else { return Ok(false) };
+        if destinations[from] != usize::MAX {
+            return Ok(false);
+        }
+        destinations[from] = to;
+    }
+    // Each swap puts one child at its final index. Move its destination
+    // with it, leaving all native moves to the LIS pass after updates.
+    for i in 0..old.len() {
+        while destinations[i] != i {
+            let to = destinations[i];
+            old.swap(i, to);
+            destinations.swap(i, to);
+        }
+    }
+    Ok(true)
 }
 
 fn in_native_order<M: Clone + 'static>(

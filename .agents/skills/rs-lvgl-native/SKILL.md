@@ -61,8 +61,9 @@ monitor zeros do not establish leak freedom.
 For host diagnostics, download the matching CLI ZIP or Inspector from [EmbedScope Releases](https://github.com/umbrella22/EmbedScope/releases/latest). Add the CLI directory to PATH. Cargo installation is an alternative when Rust is already installed.
 
 Use default `escope-lvgl` with an application `TreeSource` to expose the application's
-rs_lvgl 0.13 objects. Keep the SDK native adapter disabled with 0.13.
-`escope-lvgl 0.6/native` selects the older `rs_lvgl_sys` 0.8 provider. Matching version text does not unify path and
+rs_lvgl 0.17 objects. Keep the SDK native adapter disabled with 0.17.
+The native features in `escope-lvgl` 0.6.0 and 0.6.1 require `rs_lvgl_sys`
+0.8 and `>=0.8, <0.14` respectively. Matching version text does not unify path and
 registry sources. Release diagnostic resources before UI-thread teardown.
 
 Own the default-disabled `embedscope` feature in the application, gating optional dependencies, initialization, transport and buffers. `rs_lvgl_ui/diagnostics` supplies events only. `--release --features embedscope` retains diagnostics; production omits the application feature and verifies normal/build dependency graphs, final artifacts and installed device interfaces. Closing a Session is resource cleanup, not compile-time removal. See the [debugging guide](https://umbrella22.github.io/rs_lvgl_website/en/guide/embedscope.html).

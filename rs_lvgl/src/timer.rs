@@ -28,6 +28,10 @@ pub trait LvClock {
 /// timers, animations and input timing keep advancing past that uptime. Any
 /// sub-millisecond remainder is discarded.
 pub fn update_clock(clock: &impl LvClock) {
+    assert!(
+        crate::is_initialized(),
+        "initialize LVGL before setting its clock"
+    );
     // The mask is the intended wrap, not a lossy conversion of a small value.
     let wrapped_ms = (clock.since_init().as_millis() & u128::from(u32::MAX)) as u32;
     TICK_MS.store(wrapped_ms, Ordering::Relaxed);

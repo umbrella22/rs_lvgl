@@ -8,7 +8,7 @@ pub(crate) enum LabelText {
     Owned(alloc::string::String),
     Static(&'static str),
     #[cfg(feature = "components")]
-    Shared(alloc::rc::Rc<str>),
+    Shared(crate::components::virtual_list::CachedText),
 }
 
 impl AsRef<str> for LabelText {

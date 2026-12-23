@@ -1,0 +1,23 @@
+lv_button_create(* mut lv_obj_t) -> * mut lv_obj_t | button fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_label_bind_text(* mut lv_obj_t, * mut lv_subject_t, * const cty :: c_char) -> * mut lv_observer_t | label unsafe fn bind_text (& mut self , subject : * mut rs_lvgl_sys :: lv_subject_t , fmt : & cstr_core :: CStr) -> * mut rs_lvgl_sys :: lv_observer_t
+lv_label_create(* mut lv_obj_t) -> * mut lv_obj_t | label fn create (parent : & 'a impl crate :: NativeObject) -> crate :: LvResult < Self >, fn new () -> crate :: LvResult < Self >
+lv_label_cut_text(* mut lv_obj_t, u32, u32) -> () | label fn cut_text (& mut self , pos : u32 , cnt : u32) -> ()
+lv_label_get_letter_on(* const lv_obj_t, * mut lv_point_t, bool) -> u32 | label unsafe fn get_letter_on (& self , pos_in : * mut rs_lvgl_sys :: lv_point_t , bidi : bool) -> u32
+lv_label_get_letter_pos(* const lv_obj_t, u32, * mut lv_point_t) -> () | label unsafe fn get_letter_pos (& self , char_id : u32 , pos : * mut rs_lvgl_sys :: lv_point_t) -> ()
+lv_label_get_long_mode(* const lv_obj_t) -> lv_label_long_mode_t | handwritten
+lv_label_get_max_lines(* const lv_obj_t) -> i32 | label fn get_max_lines (& self) -> i32
+lv_label_get_recolor(* const lv_obj_t) -> bool | label fn get_recolor (& self) -> bool
+lv_label_get_text(* const lv_obj_t) -> * mut cty :: c_char | label fn get_text (& self) -> * mut cty :: c_char
+lv_label_get_text_selection_end(* const lv_obj_t) -> u32 | label fn get_text_selection_end (& self) -> u32
+lv_label_get_text_selection_start(* const lv_obj_t) -> u32 | label fn get_text_selection_start (& self) -> u32
+lv_label_ins_text(* mut lv_obj_t, u32, * const cty :: c_char) -> () | label unsafe fn ins_text (& mut self , pos : u32 , txt : & cstr_core :: CStr) -> ()
+lv_label_is_char_under_pos(* const lv_obj_t, * mut lv_point_t) -> bool | label unsafe fn is_char_under_pos (& self , pos : * mut rs_lvgl_sys :: lv_point_t) -> bool
+lv_label_set_long_mode(* mut lv_obj_t, lv_label_long_mode_t) -> () | handwritten
+lv_label_set_max_lines(* mut lv_obj_t, i32) -> () | label fn set_max_lines (& mut self , lines : i32) -> ()
+lv_label_set_recolor(* mut lv_obj_t, bool) -> () | label fn set_recolor (& mut self , en : bool) -> ()
+lv_label_set_text(* mut lv_obj_t, * const cty :: c_char) -> () | label fn set_text (& mut self , text : & cstr_core :: CStr) -> ()
+lv_label_set_text_fmt(* mut lv_obj_t, * const cty :: c_char, ...) -> () | sys-only (variadic)
+lv_label_set_text_selection_end(* mut lv_obj_t, u32) -> () | label fn set_text_selection_end (& mut self , index : u32) -> ()
+lv_label_set_text_selection_start(* mut lv_obj_t, u32) -> () | label fn set_text_selection_start (& mut self , index : u32) -> ()
+lv_label_set_text_static(* mut lv_obj_t, * const cty :: c_char) -> () | label fn set_text_static (& mut self , text : & 'static cstr_core :: CStr) -> ()
+lv_label_set_text_vfmt(* mut lv_obj_t, * const cty :: c_char, va_list) -> () | sys-only (unsupported type)

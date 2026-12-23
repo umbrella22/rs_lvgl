@@ -1,4 +1,4 @@
-//! Fixed-height, vertically scrolling lists with a bounded set of mounted rows.
+//! Fixed or indexed variable-height, vertically scrolling lists with a bounded set of mounted rows.
 
 use crate::{
     container, custom, percent, px, CustomObject, CustomWidget, Key, NativeObject, Obj,
@@ -27,7 +27,7 @@ pub fn virtual_list<M, F: FnMut(usize) -> View<M>>(count: usize, row: F) -> Virt
     VirtualList::new(count, row)
 }
 
-/// A fixed-height list of noninteractive text. Each native label clips its
+/// A list of noninteractive text. Each native label clips its
 /// own text. Use [`virtual_list`] for focus, actions or per-row styling.
 ///
 /// ```
@@ -43,12 +43,63 @@ pub fn virtual_text_list<T: Into<String>, F: FnMut(usize) -> T>(
     VirtualList::new(count, row)
 }
 
+/// Reusable prefix offsets for variable-height rows. Construct once per
+/// geometry change, outside `App::view`. Cloning shares the index. The index
+/// costs four bytes per row plus one sentinel and allocation overhead.
+#[derive(Clone, Debug)]
+pub struct RowHeights(Rc<Vec<i32>>);
+
+impl RowHeights {
+    /// Each height must be positive. The total must fit an LVGL coordinate.
+    pub fn new(heights: &[i16]) -> Result<Self, UiError> {
+        if heights.len() > sys::LV_COORD_MAX as usize {
+            return Err(UiError::InvalidProperty);
+        }
+        let mut offsets = Vec::new();
+        offsets
+            .try_reserve_exact(heights.len() + 1)
+            .map_err(|_| UiError::Allocation)?;
+        let mut y = 0i32;
+        offsets.push(y);
+        for &height in heights {
+            if height <= 0 {
+                return Err(UiError::InvalidProperty);
+            }
+            y = y
+                .checked_add(i32::from(height))
+                .filter(|v| *v <= sys::LV_COORD_MAX as i32)
+                .ok_or(UiError::InvalidProperty)?;
+            offsets.push(y);
+        }
+        Ok(Self(Rc::new(offsets)))
+    }
+}
+
+enum Heights {
+    Fixed(i16),
+    Indexed(RowHeights),
+}
+
+impl Heights {
+    // Only called with a validated extent and index.
+    fn row(&self, index: usize) -> (i32, i16) {
+        match self {
+            Self::Fixed(step) => ((index * *step as usize) as i32, *step),
+            Self::Indexed(RowHeights(offsets)) => {
+                let y = offsets[index];
+                (y, (offsets[index + 1] - y) as i16)
+            }
+        }
+    }
+}
+
 /// Configuration for [`virtual_list`] and [`virtual_text_list`]. Only the
 /// buffered window is mounted. Keep persistent state in the application.
 pub struct VirtualList<F, const TEXT: bool = false> {
     count: usize,
     row: F,
-    item_height: i16,
+    heights: Heights,
+    max_rows: usize,
     height: Size,
     overscan: usize,
 }
@@ -58,7 +109,8 @@ impl<F, const TEXT: bool> VirtualList<F, TEXT> {
         Self {
             count,
             row,
-            item_height: 0,
+            heights: Heights::Fixed(0),
+            max_rows: usize::MAX,
             height: Size::Content,
             overscan: 2,
         }
@@ -66,7 +118,22 @@ impl<F, const TEXT: bool> VirtualList<F, TEXT> {
 
     /// Set the fixed height in pixels of each row.
     pub fn item_height(mut self, pixels: i16) -> Self {
-        self.item_height = pixels;
+        self.heights = Heights::Fixed(pixels);
+        self
+    }
+
+    /// Use one precomputed height per row. The last height setting wins.
+    /// Scrolling uses two binary searches and builds only the buffered rows.
+    pub fn row_heights(mut self, heights: &RowHeights) -> Self {
+        self.heights = Heights::Indexed(heights.clone());
+        self
+    }
+
+    /// Reject a buffered window larger than this limit, including overscan,
+    /// before formatting any rows or touching the cache. Zero permits empty
+    /// lists only. The extent marker does not count towards the limit.
+    pub fn max_rows(mut self, limit: usize) -> Self {
+        self.max_rows = limit;
         self
     }
 
@@ -89,21 +156,27 @@ impl<F, const TEXT: bool> VirtualList<F, TEXT> {
         if index >= self.count {
             return Err(UiError::InvalidProperty);
         }
-        Ok((index * self.item_height as usize).min(extent.saturating_sub(viewport)) as i32)
+        Ok((self.heights.row(index).0 as usize).min(extent.saturating_sub(viewport)) as i32)
     }
 
     fn geometry(&self) -> Result<(usize, usize), UiError> {
         let Size::Px(viewport) = self.height else {
             return Err(UiError::InvalidProperty);
         };
-        if self.item_height <= 0 || viewport <= 0 {
+        if viewport <= 0 {
             return Err(UiError::InvalidProperty);
         }
-        let extent = self
-            .count
-            .checked_mul(self.item_height as usize)
-            .filter(|&v| v <= sys::LV_COORD_MAX as usize)
-            .ok_or(UiError::InvalidProperty)?;
+        let extent = match &self.heights {
+            Heights::Fixed(step) if *step > 0 => self
+                .count
+                .checked_mul(*step as usize)
+                .filter(|&v| v <= sys::LV_COORD_MAX as usize)
+                .ok_or(UiError::InvalidProperty)?,
+            Heights::Indexed(RowHeights(offsets)) if offsets.len() - 1 == self.count => {
+                offsets[self.count] as usize
+            }
+            _ => return Err(UiError::InvalidProperty),
+        };
         Ok((extent, viewport as usize))
     }
 
@@ -122,12 +195,25 @@ impl<F, const TEXT: bool> VirtualList<F, TEXT> {
             return Err(UiError::InvalidProperty);
         }
         let y = (y.max(0) as usize).min(extent.saturating_sub(viewport));
-        let step = self.item_height as usize;
-        let start = (y / step).saturating_sub(self.overscan);
-        let end = (y + viewport)
-            .div_ceil(step)
-            .saturating_add(self.overscan)
-            .min(self.count);
+        let (first, after_last) = match &self.heights {
+            Heights::Fixed(step) => (y / *step as usize, (y + viewport).div_ceil(*step as usize)),
+            Heights::Indexed(RowHeights(offsets)) => {
+                // Both intervals are half-open. A row ending at the top or
+                // starting at the bottom does not intersect the viewport.
+                let first = offsets[1..].partition_point(|&end| end as usize <= y);
+                let end =
+                    offsets[..self.count].partition_point(|&start| (start as usize) < y + viewport);
+                (first, end)
+            }
+        };
+        let start = first.saturating_sub(self.overscan);
+        let end = after_last.saturating_add(self.overscan).min(self.count);
+        if end - start > self.max_rows {
+            return Err(UiError::RowBudgetExceeded {
+                required: end - start,
+                limit: self.max_rows,
+            });
+        }
         Ok((extent, y, start..end))
     }
 
@@ -172,8 +258,8 @@ impl<F> VirtualList<F> {
         F: FnMut(usize) -> View<M>,
     {
         let (mut list, window) = self.viewport(y, on_scroll, false)?;
-        let step = self.item_height as usize;
         for index in window {
+            let (top, height) = self.heights.row(index);
             let row = (self.row)(index);
             let key = match row.key {
                 Key::Auto => Key::Id(index as u64),
@@ -182,15 +268,63 @@ impl<F> VirtualList<F> {
             let mut clip = container()
                 .key(key)
                 .width(percent(100))
-                .height(px(self.item_height))
+                .height(px(height))
                 .scrollable(false)
                 .clickable(false)
                 .child(row);
-            // geometry() checked count * step before any rows were built.
-            clip.interaction.placement = crate::scroll::Placement::Row((index * step) as i32);
+            clip.interaction.placement = crate::scroll::Placement::Row(top);
             list.children.push(clip);
         }
         Ok(list)
+    }
+}
+
+/// Private representation of an immutable snapshot row.
+#[doc(hidden)]
+#[derive(Clone)]
+pub struct CachedText(TextStorage);
+
+const INLINE_BYTES: usize = 14;
+
+#[derive(Clone)]
+enum TextStorage {
+    Short { len: u8, bytes: [u8; INLINE_BYTES] },
+    Long(Rc<str>),
+}
+
+impl CachedText {
+    fn new(text: String) -> Self {
+        if text.len() > INLINE_BYTES {
+            // Share one exact-size allocation across snapshots. A formatter
+            // may have reserved substantially more than the string length.
+            return Self(TextStorage::Long(Rc::from(text)));
+        }
+        let mut bytes = [0; INLINE_BYTES];
+        bytes[..text.len()].copy_from_slice(text.as_bytes());
+        Self(TextStorage::Short {
+            len: text.len() as u8,
+            bytes,
+        })
+    }
+
+    pub(crate) fn unchanged(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (TextStorage::Long(a), TextStorage::Long(b)) => Rc::ptr_eq(a, b),
+            (TextStorage::Short { .. }, TextStorage::Short { .. }) => **self == **other,
+            _ => false,
+        }
+    }
+}
+
+impl core::ops::Deref for CachedText {
+    type Target = str;
+    fn deref(&self) -> &str {
+        match &self.0 {
+            TextStorage::Short { len, bytes } => {
+                core::str::from_utf8(&bytes[..*len as usize]).expect("complete UTF-8 string")
+            }
+            TextStorage::Long(text) => text,
+        }
     }
 }
 
@@ -207,7 +341,7 @@ pub struct TextListCache {
 struct TextWindow {
     revision: u64,
     start: usize,
-    rows: Vec<Option<Rc<str>>>,
+    rows: Vec<Option<CachedText>>,
 }
 
 impl TextWindow {
@@ -296,12 +430,9 @@ impl<F> VirtualList<F, true> {
             next.advance(&window, revision);
             let mut rows = Vec::with_capacity(slots);
             for (index, slot) in window.zip(&mut next.rows) {
-                let text = slot.get_or_insert_with(|| Rc::from((self.row)(index).into()));
-                rows.push((
-                    index as i32 * self.item_height as i32,
-                    self.item_height,
-                    text.clone(),
-                ));
+                let text = slot.get_or_insert_with(|| CachedText::new((self.row)(index).into()));
+                let (top, height) = self.heights.row(index);
+                rows.push((top, height, text.clone()));
             }
             cache.window.set(Some(next));
             if slots > 1 {
@@ -312,11 +443,8 @@ impl<F> VirtualList<F, true> {
         }
         for index in window {
             let label = crate::label((self.row)(index)).text_overflow(crate::TextOverflow::Clip);
-            list.children.push(position(
-                label,
-                self.item_height,
-                (index * self.item_height as usize) as i32,
-            ));
+            let (top, height) = self.heights.row(index);
+            list.children.push(position(label, height, top));
         }
         if slots > 1 {
             // The extent marker is the first auto-keyed child.
@@ -338,7 +466,7 @@ fn position<M>(label: View<M>, height: i16, y: i32) -> View<M> {
 
 // Compact immutable descriptors for the private, non-interactive label slots.
 // Only the extent and explicit user children need full nodes in a cached view.
-pub(crate) struct TextRows(pub(crate) alloc::boxed::Box<[(i32, i16, Rc<str>)]>);
+pub(crate) struct TextRows(pub(crate) alloc::boxed::Box<[(i32, i16, CachedText)]>);
 
 impl TextRows {
     pub(crate) fn has_nul(&self) -> bool {
@@ -347,7 +475,7 @@ impl TextRows {
             .any(|(_, _, text)| text.as_bytes().contains(&0))
     }
 
-    pub(crate) fn label<M>(height: i16, y: i32, text: Rc<str>) -> View<M> {
+    pub(crate) fn label<M>(height: i16, y: i32, text: CachedText) -> View<M> {
         position(
             View::new(crate::WidgetKind::SharedLabel {
                 text,

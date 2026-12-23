@@ -9,6 +9,10 @@ pub struct Group {
 
 impl Default for Group {
     fn default() -> Self {
+        assert!(
+            crate::is_initialized(),
+            "initialize LVGL before creating native resources"
+        );
         Group {
             raw: unsafe { rs_lvgl_sys::lv_group_create() },
         }

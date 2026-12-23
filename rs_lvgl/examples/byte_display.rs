@@ -3,7 +3,8 @@ use rs_lvgl::{ColorFormat, DisplayBuffers, DisplayBuilder, PixelBuffer, RenderMo
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 fn main() {
-    rs_lvgl::init();
+    // SAFETY: this process uses a single UI thread and a ready host heap.
+    let runtime = unsafe { rs_lvgl::Lvgl::init() }.unwrap();
     let pixels = Rc::new(Cell::new(0usize));
     let count = pixels.clone();
     let mut display = DisplayBuilder::new(7, 5)
@@ -41,5 +42,6 @@ fn main() {
     // SAFETY: no widget/input aliases or native/DMA/render work remain.
     unsafe {
         display.delete();
+        runtime.shutdown();
     }
 }
