@@ -12,6 +12,16 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "scripts" / "widget-api"
 
 
+def canonical_row(row, target):
+    # Bindgen lowers the C va_list array parameter to a pointer on Linux x64.
+    # Match the entire sys-only declaration, including its omission reason.
+    linux = ("lv_label_set_text_vfmt(* mut lv_obj_t, * const cty :: c_char, "
+             "* mut __va_list_tag) -> () | sys-only (unsupported type)\n")
+    if target == "x86_64-unknown-linux-gnu" and row == linux:
+        return row.replace("* mut __va_list_tag", "va_list")
+    return row
+
+
 def inventory(features):
     cmd = ["cargo", "check", "--lib", "--locked", "-p", "rs_lvgl",
            "--message-format=json-render-diagnostics", *features]
@@ -25,7 +35,11 @@ def inventory(features):
     rows = outputs[0].read_text().splitlines(keepends=True)
     if not rows or rows != sorted(set(rows)) or not any(r.startswith("lv_label_create(") for r in rows):
         raise RuntimeError("empty, unsorted or duplicate widget inventory")
-    return rows
+    target = os.environ.get("CARGO_BUILD_TARGET")
+    if not target:
+        info = subprocess.check_output(["rustc", "-vV"], text=True, cwd=ROOT)
+        target = next(line[6:] for line in info.splitlines() if line.startswith("host: "))
+    return [canonical_row(row, target) for row in rows]
 
 
 def main():
