@@ -1,7 +1,0 @@
-**/target/
-**/out/
-/board/app/
-/board/idf/
-/board/sdkconfig*
-!/board/sdkconfig.defaults
-!**/Cargo.lock

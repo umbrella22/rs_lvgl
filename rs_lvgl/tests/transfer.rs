@@ -175,6 +175,57 @@ fn only_a_free_slot_can_overlap_the_preceding_transfer() {
 }
 
 #[test]
+fn rendering_and_staging_overlap_at_different_boundaries() {
+    use std::cell::Cell;
+
+    // Logical ticks only. No sleeping or dependence on a particular display.
+    struct Bus<'a>(&'a Cell<u32>);
+
+    impl TransferDriver for Bus<'_> {
+        type Buffer = u32;
+        type Pending = (u32, u32);
+        type Error = ();
+
+        fn submit(&mut self, _: Area, duration: u32) -> Result<Self::Pending, (u32, ())> {
+            Ok((duration, self.0.get() + duration))
+        }
+
+        fn wait(&mut self, pending: Self::Pending) -> Result<u32, (Self::Pending, ())> {
+            let (duration, ready) = pending;
+            self.0.set(self.0.get().max(ready));
+            Ok(duration)
+        }
+    }
+
+    let run = |second, immediate| {
+        let clock = Cell::new(0);
+        let mut queue = Staging::new(Bus(&clock), 0, second);
+        for (draw, pack, transfer) in [(1, 2, 9), (5, 2, 4), (7, 1, 6)] {
+            // Rendering uses independent scratch space, even with one slot.
+            clock.set(clock.get() + draw);
+            queue
+                .send(AREA, |slot| {
+                    clock.set(clock.get() + pack);
+                    *slot = transfer;
+                    Ok(())
+                })
+                .unwrap();
+            if immediate {
+                queue.drain().unwrap();
+            }
+        }
+        queue.drain().unwrap();
+        clock.get()
+    };
+
+    // Immediate retirement adds every duration. A single staging slot
+    // hides 5 + 4 ticks. A second also hides 2 ticks of the second pack.
+    assert_eq!(run(Some(0), true), 37);
+    assert_eq!(run(None, false), 28);
+    assert_eq!(run(Some(0), false), 26);
+}
+
+#[test]
 fn failure_never_exposes_a_pending_slot_or_submits_stale_data() {
     let mut queue = Staging::new(
         Driver {

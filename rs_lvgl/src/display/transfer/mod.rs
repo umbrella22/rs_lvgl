@@ -6,10 +6,12 @@
 //! driver-owned copy may remain pending after a synchronous flush.
 
 mod damage;
+mod rotation;
 mod staging;
 mod timing;
 
 pub use damage::{DirtySpans, WindowOrder};
+pub use rotation::{PanelTransform, Rgb565Order, Rgb565Window, Rotation};
 pub use staging::{Staging, TransferDriver};
 pub use timing::{FrameCounts, FrameStats};
 

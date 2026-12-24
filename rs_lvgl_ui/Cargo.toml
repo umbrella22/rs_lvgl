@@ -1,7 +1,7 @@
 [package]
 name = "rs_lvgl_ui"
 description = "Declarative, typed Rust UI layer for LVGL 9.6 with keyed reconciliation."
-version = "0.17.0"
+version = "0.18.0"
 edition = "2021"
 rust-version = "1.88"
 license = "MIT"
@@ -12,10 +12,10 @@ publish = ["crates-io"]
 readme = "README.md"
 
 [dependencies]
-rs_lvgl = { version = "0.17.0", path = "../rs_lvgl", default-features = false }
+rs_lvgl = { version = "0.18.0", path = "../rs_lvgl", default-features = false }
 # Request only UI capabilities here. Other direct dependencies can add
 # native capabilities through the same linked provider.
-rs_lvgl_sys = { version = "0.17.0", path = "../rs_lvgl_sys", default-features = false }
+rs_lvgl_sys = { version = "0.18.0", path = "../rs_lvgl_sys", default-features = false }
 cstr_core = { version = "0.2.6", default-features = false, features = ["alloc"] }
 cty = "0.2.2"
 

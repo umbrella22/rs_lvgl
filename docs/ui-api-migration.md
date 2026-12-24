@@ -1,24 +1,32 @@
-# Migrating from 0.13.0 to 0.17.0
+# Migrating from 0.13.0 to 0.18.0
 
-This guide covers the cumulative 0.14–0.17 changes. Use Rust 1.88 or newer.
+This guide covers the cumulative 0.14–0.18 changes. Use Rust 1.88 or newer.
 Upgrade all direct dependencies on the four crates together. Include any
-adapters with a direct `rs_lvgl_sys` dependency. An adapter pinned to 0.13
+adapters with a direct `rs_lvgl_sys` dependency. An adapter pinned to 0.17
 needs a compatible release or a source update. A Cargo patch alone cannot
 satisfy an incompatible version range.
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.17.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = { version = "0.17.0", default-features = false, features = ["alloc", "components"] }
+rs_lvgl = { version = "0.18.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = { version = "0.18.0", default-features = false, features = ["alloc", "components"] }
 ```
 
 Inspect `cargo tree -e features -i rs_lvgl_sys`
 for a single linked provider with the intended native capabilities. Existing
-additive presets and explicit configuration headers are unchanged. The
-[independent EmbedScope example](../examples/embedscope/README.md) pairs
-rs_lvgl 0.17.0 with EmbedScope 0.7.0 and uses a custom `TreeSource` for named
-controls. For native inspection, upgrade to `escope-lvgl` 0.7 with the
-`native` feature. This requires `rs_lvgl_sys` 0.17.x.
+additive presets and explicit configuration headers are unchanged. For native
+inspection use `escope-lvgl` 0.8 with the `native` feature and a single
+`rs_lvgl_sys` 0.18.x provider. An application-defined `TreeSource` can
+keep the adapter's native feature disabled.
+
+## From 0.17
+
+Upgrade direct crate and adapter versions together. Existing display
+drivers can keep their output format. To move software rotation out of
+a driver, use [PanelTransform](display.md#rotating-rgb565-transfers) and
+disable the previous rotation and byte swap for that path. Preserve the
+original raster clip. The C3 example now lives in EmbedTypescript under
+`examples/c3-pfd`. Export it with the matching SDK and compiler.
 
 ## Choose one event loop
 

@@ -132,6 +132,21 @@ one, it waits before preparing the slot. Keep handles small and backing
 addresses stable. Supply `None` to avoid the extra allocation. These
 slots are independent of LVGL's own draw buffers.
 
+Measure overlap with the same inputs, ordered windows and payloads.
+Compare immediate `drain()` after each send against normal staging, then
+compare one slot with two. Always drain the final window before stopping
+the clock. With independent scratch storage, rendering the next strip
+can overlap a transfer even with one slot. A second slot also allows
+packing that strip before the previous transfer finishes. With only one
+window, neither can hide the final wait behind another strip.
+
+The [logical-clock test](../rs_lvgl/tests/transfer.rs) takes 37 ticks with
+immediate retirement, 28 with one slot and 26 with two. These synthetic
+durations illustrate the two boundaries. To measure a driver, record
+preparation, submission and blocking time separately. Faster CPU work
+can expose a longer wait. Compare total time through the last drain
+before attributing a gain to a particular stage.
+
 A `TransferDriver` consumes an idle handle and returns a pending token.
 A failed submit must give the idle handle back. A failed wait returns
 the token so the caller can retry `drain` without exposing busy storage.
@@ -150,6 +165,57 @@ After at least two changed frames, divide the number of intervals by
 elapsed seconds to estimate completed frames per second.
 Work misses exclude pacing. Late intervals include pacing and idle gaps.
 Reset between unrelated scenes. These timings do not measure scanout.
+
+### Rotating RGB565 transfers
+
+Use [`PanelTransform`](../rs_lvgl/src/display/transfer/rotation.rs) when
+the driver needs software rotation. Give it the logical width and height
+before rotation. If the controller already rotates the image, use
+`Rotation::None` for packing. Apply any panel offsets in the driver.
+
+Keep the raster clip fixed. Changing a clip to fit a smaller transfer
+buffer can change antialiased edges. For example, a 320 × 16 strip fits
+in two transfers of 12 and 4 logical rows with a 3,840-pixel slot.
+Clockwise rotation turns these into 12 × 320 and 4 × 320 panel windows.
+Each window is packed in panel row order, directly into the idle slot.
+
+```rust
+use rs_lvgl::{Area, DisplayConfigError, transfer::{
+    PanelTransform, Rgb565Order, Rotation, Staging, TransferDriver,
+}};
+
+fn send_strip<D>(queue: &mut Staging<D>, bytes: &[u8]) -> Result<(), DisplayConfigError>
+where
+    D: TransferDriver<Error = DisplayConfigError>,
+    D::Buffer: AsMut<[u16]>,
+{
+    let panel = PanelTransform::new(320, 240, Rotation::Clockwise)?;
+    let source = Area { x1: 0, y1: 224, x2: 319, y2: 239 };
+    for win in panel.rgb565_windows(bytes, source, 640, source, 3840)? {
+        queue.send(win.panel_area(), |slot| {
+            win.pack(slot.as_mut(), Rgb565Order::Swapped)
+        })?;
+    }
+    Ok(())
+}
+```
+
+The first byte must correspond to the source's top-left pixel. For a
+PARTIAL flush use its active strip and actual byte stride. For a full
+framebuffer use the full source area and the dirty rectangle as the crop.
+With independent damage tracking, pass each `DirtySpans::windows` result
+as a crop of that same source. Use an even stride and the smallest slot
+capacity in pixels. Each slot must hold at least one cropped logical row.
+Only copy initialized RGB565 data within the original borrow lifetime.
+
+Use `Rgb565Order::Native` if the wire path already handles byte order.
+Submit exactly `win.pixel_count()` words, even for the last, shorter
+window. The driver can derive that length from the inclusive panel area.
+Drain the queue on frame exit and before teardown, including after errors.
+For touch, subtract panel offsets after calibration and call
+`panel.logical_point(x, y)` to reverse the same rotation. Ignore `None`.
+The [pixel tests](../rs_lvgl/tests/rotated_transfer.rs) exercise all four
+directions with cropped, padded input and both byte orders.
 
 ## Retained scrolling
 
@@ -239,6 +305,27 @@ process order and checks frame hashes before summarizing medians. It
 measures a synchronous RGB888 RAM display. Layout stress moves all rows,
 while the pool rotates ten labels over a 10,000-row extent. Neither test
 measures physical panel speed or Rust ABI compatibility.
+
+### RGB565 partial flush across LVGL versions
+
+Run `python3 scripts/check-display-port.py --upstream ../lvgl` with a trusted
+LVGL 10 checkout. The [host fixture](../scripts/fixtures/lvgl_display_port.c)
+builds the vendored 9.6 and external 10 sources separately using their
+software defaults with four-byte stride alignment. A 13 × 7 display uses
+three padded rows of storage. Each color must reach all 91 pixels in three
+flushes, with the last marker on the final row. On 10 the second repaint uses
+a draw-buffer callback, maps a local read view and unmaps before signaling
+completion. The third repaint uses the raw callback again.
+
+This probes the C interface only. The Rust provider remains pinned to 9.6.
+For a future port, keep command selection independent of native tasks.
+The [upstream migration guide](https://lvgl.io/docs/open/changelog/migration-v10)
+describes the removal of draw tasks and the opaque buffer interface.
+Check buffer registration results, read the mapped stride and respect the
+mapping lifetime. Drawing completion, LVGL flush completion and retirement
+of a driver-owned DMA copy are separate events. On 10 call
+`lv_display_wait_flush` outside both flush callbacks and interrupt context.
+A synchronous RAM test cannot establish device completion or Rust ABI compatibility.
 
 ## Invalidation granularity
 

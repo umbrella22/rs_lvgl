@@ -1,6 +1,6 @@
 # rs_lvgl
 
-rs_lvgl 0.17.0 要求 Rust 1.88 或更高版本。
+rs_lvgl 0.18.0 要求 Rust 1.88 或更高版本。
 请同步升级四个 crate，详见[从 0.13.0 升级的迁移指南](docs/ui-api-migration.md)。
 平台时钟和堆准备好后，先在 UI 线程调用 `rs_lvgl::init()`，再创建显示和控件。
 如果要独占事件循环，用 `Lvgl::init` 启动或用 `Lvgl::attach` 接管已初始化的实例，再用 `step` 驱动定时器。
@@ -15,6 +15,31 @@ rs_lvgl 0.17.0 要求 Rust 1.88 或更高版本。
 开发时用 SDL2 在桌面运行界面，再接入设备的显示与输入驱动。
 
 ![rs_lvgl 组件工作台](https://raw.githubusercontent.com/umbrella22/rs_lvgl/main/docs/images/studio-overview.png)
+
+## 六屏嵌入式展示
+
+EmbedTypescript 的六屏示例在 160 MHz 的 ESP32-C3 上运行，使用
+`rs_lvgl` 0.17 和 LVGL 9.6.1。倾斜开发板可以改变地平线姿态，或在 EVA
+仪表盘上控制转向。亮屏后短按 BOOT 键切换页面。
+
+![飞行姿态仪、EVA 仪表盘、模拟监护仪、光伏储能、智能家居和 3D 打印机](https://raw.githubusercontent.com/umbrella22/rs_lvgl/main/docs/images/c3-six-screen-gallery.png)
+
+拼图由主机渲染的六张 RGB565 画面合成。实机通过 20 MHz SPI 驱动
+240 × 320 的 ST7789，每次显示一页。下表使用示例原有驱动，在实机上
+逐页独立测量 120 帧，计入帧率控制和 DMA 完成等待，结果随输入变化。
+
+| 页面 | 完成帧率（FPS） |
+| --- | ---: |
+| 飞行 | 29.32 |
+| 家居 | 25.17 |
+| 光伏 | 23.69 |
+| 监护 | 25.05 |
+| 打印 | 21.42 |
+| EVA | 23.75 |
+
+示例保留原有的 16 行绘制区域，只在发送像素时按驱动缓冲区容量拆分。
+[RGB565 传输指南](docs/display.md#rotating-rgb565-transfers)介绍了如何用
+`transfer::PanelTransform` 和 `Staging` 实现同样的处理。
 
 ## 运行长列表示例
 
@@ -59,8 +84,8 @@ cargo run -p rs_lvgl_ui --example studio --features showcase
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.17.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.17.0"
+rs_lvgl = { version = "0.18.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.18.0"
 ```
 
 `rs_lvgl` 和 `rs_lvgl_ui` 支持 `no_std`。在嵌入式设备上使用 UI 层时，
@@ -126,7 +151,7 @@ UI 层提供惰性条件组合、语义事件、组件插槽、`typed::...` 构�
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.17.0"
+version = "0.18.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"

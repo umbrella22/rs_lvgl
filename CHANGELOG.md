@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.18.0 — 2026-12-24
+
+- Upgrade all four crates together. Native adapters must use one
+  `rs_lvgl_sys` 0.18.x provider. See the [migration guide](https://github.com/umbrella22/rs_lvgl/blob/v0.18.0/docs/ui-api-migration.md).
+
+- Add opt-in [RGB565 panel transforms](https://github.com/umbrella22/rs_lvgl/blob/v0.18.0/docs/display.md#rotating-rgb565-transfers)
+  to `rs_lvgl::transfer`. Split cropped rows by slot capacity, pack rotated
+  pixels with optional byte swapping, and map touch coordinates back to the
+  logical display. Existing drivers need no changes.
+- Move the ESP32-C3 flight display, native reference and sensor host to
+  [EmbedTypescript](https://github.com/umbrella22/EmbedTypescript/tree/main/examples/c3-pfd).
+  Re-export the TSX app there using the matching source compiler and SDK.
+- Add a host-only RGB565 partial flush probe for LVGL 9.6 and a separate
+  upstream LVGL 10 checkout. The Rust provider remains on LVGL 9.6.1.
+
 ## 0.17.0 — 2026-12-23
 
 See the [migration guide](https://github.com/umbrella22/rs_lvgl/blob/v0.17.0/docs/ui-api-migration.md) for the cumulative changes since 0.13.0.

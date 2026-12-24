@@ -1,6 +1,6 @@
 # rs_lvgl
 
-rs_lvgl 0.17.0 requires Rust 1.88 or later. See the [migration guide](docs/ui-api-migration.md).
+rs_lvgl 0.18.0 requires Rust 1.88 or later. See the [migration guide](docs/ui-api-migration.md).
 After platform clocks and memory are ready, call `rs_lvgl::init()` on the UI
 thread before creating native resources. For an exclusive event loop, use
 `Lvgl::init` or `Lvgl::attach` and drive timers with `step`. See the
@@ -17,6 +17,32 @@ update them through messages. Run your interface on the desktop with SDL2,
 then connect it to your device's display and input drivers.
 
 ![rs_lvgl component studio](https://raw.githubusercontent.com/umbrella22/rs_lvgl/main/docs/images/studio-overview.png)
+
+## Six-screen embedded showcase
+
+The EmbedTypescript six-page demo runs on a 160 MHz ESP32-C3 with
+`rs_lvgl` 0.17 and LVGL 9.6.1. Tilt the board to move the horizon or
+steer the EVA dashboard. Tap BOOT after startup to switch pages.
+
+![Flight instrument, EVA dashboard, simulated patient monitor, solar power, smart home and 3D printer](https://raw.githubusercontent.com/umbrella22/rs_lvgl/main/docs/images/c3-six-screen-gallery.png)
+
+The montage combines six host-rendered RGB565 frames. The board displays
+one page at a time on a 240 × 320 ST7789 over 20 MHz SPI. Each result
+below covers a separate 120-frame run including pacing and DMA completion.
+These measurements use the demo's original driver and vary with input.
+
+| Page | Completed FPS |
+| --- | ---: |
+| Flight | 29.32 |
+| Home | 25.17 |
+| Solar | 23.69 |
+| Monitor | 25.05 |
+| Printer | 21.42 |
+| EVA | 23.75 |
+
+The demo keeps its 16-row raster clip intact and splits only the outgoing
+pixels to fit the driver's buffers. The [RGB565 transfer guide](docs/display.md#rotating-rgb565-transfers)
+shows how to apply this technique with `transfer::PanelTransform` and `Staging`.
 
 ## Run the scrolling example
 
@@ -66,8 +92,8 @@ Add both crates to your application’s Cargo.toml.
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.17.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.17.0"
+rs_lvgl = { version = "0.18.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.18.0"
 ```
 
 `rs_lvgl` and `rs_lvgl_ui` support `no_std`. Embedded applications using the UI
@@ -138,7 +164,7 @@ provider combines the widgets and fonts requested by all consumers.
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.17.0"
+version = "0.18.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"

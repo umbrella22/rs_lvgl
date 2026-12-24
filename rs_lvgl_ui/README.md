@@ -1,6 +1,6 @@
 # rs_lvgl_ui
 
-For the 0.17.0 API, see the
+For the 0.18.0 API, see the
 [migration guide](../docs/ui-api-migration.md) for changes since 0.13.0.
 Initialize LVGL with `rs_lvgl::init()` on the UI thread before creating a display.
 
@@ -75,7 +75,7 @@ without expanding the UI API. Application headers remain authoritative.
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.17.0"
+version = "0.18.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-20",
