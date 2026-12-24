@@ -1,4 +1,4 @@
-//! Controlled form using rs_lvgl_ui 0.17.0.
+//! Controlled form using rs_lvgl_ui 0.18.0.
 //! rs_lvgl (alloc); rs_lvgl_ui (alloc, widget-slider, widget-switch, widget-textarea).
 use rs_lvgl_ui::prelude::*;
 

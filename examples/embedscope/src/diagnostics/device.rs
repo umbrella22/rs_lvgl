@@ -169,7 +169,7 @@ impl Backend for Device {
             build_id: concat!(
                 "rs-lvgl-example-",
                 env!("CARGO_PKG_VERSION"),
-                "+escope-0.7.0"
+                "+escope-0.8.0"
             ),
             boot_id: self.boot,
             uptime_ms: self.uptime(),

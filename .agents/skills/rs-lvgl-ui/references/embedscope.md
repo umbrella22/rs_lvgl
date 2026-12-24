@@ -1,13 +1,13 @@
 # Optional EmbedScope integration
 
-For rs_lvgl 0.17 applications, expose UI inspection through an application-owned
+For rs_lvgl 0.18 applications, expose UI inspection through an application-owned
 adapter. Default `escope-lvgl` accepts an application `TreeSource` without linking
 another LVGL provider. Read tree data from the application's UI thread and copy
 actual display pixels into an owned capture. Before using a native SDK adapter,
 verify that its resolved dependencies use the application's exact LVGL provider
-and source. Use `escope-lvgl` 0.7 with `native` for automatic tree inspection.
-It requires `rs_lvgl_sys` 0.17.x. The standalone `examples/embedscope`
-application uses the 0.7 SDK with an application `TreeSource` for semantic names.
+and source. Use `escope-lvgl` 0.8 with `native` for automatic tree inspection.
+It requires `rs_lvgl_sys` 0.18.x. The standalone `examples/embedscope`
+application uses the 0.8 SDK with an application `TreeSource` for semantic names.
 
 Download the matching CLI ZIP from [EmbedScope Releases](https://github.com/umbrella22/EmbedScope/releases/latest), extract it and add its directory to PATH. Cargo installation is optional for a machine that already has Rust.
 

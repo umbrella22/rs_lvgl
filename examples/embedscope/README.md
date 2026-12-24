@@ -1,7 +1,7 @@
 # Optional EmbedScope diagnostics
 
-This standalone application connects published `rs_lvgl` / `rs_lvgl_ui` 0.17.0 to
-EmbedScope 0.7.0. It renders a counter and controlled brightness slider into a
+This standalone application connects published `rs_lvgl` / `rs_lvgl_ui` 0.18.0 to
+EmbedScope 0.8.0. It renders a counter and controlled brightness slider into a
 320 × 240 LVGL 9.6 memory display. Inspector reads the RGB888 flush output;
 there is no simulator window. Native pointer input sends typed `App::Action`
 messages through the ordinary UI loop.
@@ -9,8 +9,8 @@ messages through the ordinary UI loop.
 The app supplies a `TreeSource` so Inspector can identify controls by semantic
 names such as `settings.increment`. This path leaves `escope-lvgl/native`
 disabled. For automatic inspection of LVGL objects, see the
-[NativeTree example](https://github.com/umbrella22/EmbedScope/tree/v0.7.0/examples/rs-lvgl-ui).
-The 0.7 native adapter requires the application's single `rs_lvgl_sys` 0.17.x
+[NativeTree example](https://github.com/umbrella22/EmbedScope/tree/v0.8.0/examples/rs-lvgl-ui).
+The 0.8 native adapter requires the application's single `rs_lvgl_sys` 0.18.x
 provider. Check the resolved version and source with `cargo tree -i rs_lvgl_sys`.
 
 The four library crates do not start a server or depend on EmbedScope. This
@@ -48,7 +48,7 @@ closes the pipe.
 
 ## Reproduce slider outcomes
 
-Connect with EmbedScope Inspector 0.7.0 or later. Enable **Send taps**, click near the middle of the brightness
+Connect with EmbedScope Inspector 0.8.0 or later. Enable **Send taps**, click near the middle of the brightness
 slider, and inspect **Last observed action**. Refresh if the displayed screenshot
 predates the frame shown in the evidence. Tree and screenshot are separate reads.
 Restart the example and reconnect for each independent case:

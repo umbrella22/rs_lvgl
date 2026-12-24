@@ -60,8 +60,8 @@ monitor zeros do not establish leak freedom.
 
 For host diagnostics, download the matching CLI ZIP or Inspector from [EmbedScope Releases](https://github.com/umbrella22/EmbedScope/releases/latest). Add the CLI directory to PATH. Cargo installation is an alternative when Rust is already installed.
 
-Use `escope-lvgl` 0.7 with `native` to inspect rs_lvgl 0.17 objects through
-`NativeTree`. The adapter requires `rs_lvgl_sys` 0.17.x. Verify a single provider
+Use `escope-lvgl` 0.8 with `native` to inspect rs_lvgl 0.18 objects through
+`NativeTree`. The adapter requires `rs_lvgl_sys` 0.18.x. Verify a single provider
 with `cargo tree -i rs_lvgl_sys`, including the source when mixing path and
 registry dependencies. For semantic names, supply an application `TreeSource`
 with `native` disabled. Release diagnostic resources before UI-thread teardown.
