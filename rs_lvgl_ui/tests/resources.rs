@@ -26,6 +26,10 @@ fn loaded_images_share_replace_and_release_without_deleting_nodes() {
         ImageResource::rgb565(2, 1, 2, pixels.clone()).unwrap_err(),
         ResourceError::InvalidLayout
     );
+    assert_eq!(
+        ImageResource::rgb565(1, 1, 3, Rc::from([0u8; 3])).unwrap_err(),
+        ResourceError::InvalidLayout
+    );
     let image = ImageResource::rgb565(2, 1, 4, pixels.clone()).unwrap();
     drop(pixels);
     struct Page(Option<ImageResource>);

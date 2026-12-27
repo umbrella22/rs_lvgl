@@ -1,6 +1,6 @@
 # rs_lvgl
 
-rs_lvgl 0.18.0 requires Rust 1.88 or later. See the [migration guide](docs/ui-api-migration.md).
+rs_lvgl 0.19.0 requires Rust 1.101 or later. See the [migration guide](docs/ui-api-migration.md).
 After platform clocks and memory are ready, call `rs_lvgl::init()` on the UI
 thread before creating native resources. For an exclusive event loop, use
 `Lvgl::init` or `Lvgl::attach` and drive timers with `step`. See the
@@ -92,8 +92,8 @@ Add both crates to your application’s Cargo.toml.
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.18.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.18.0"
+rs_lvgl = { version = "0.19.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.19.0"
 ```
 
 `rs_lvgl` and `rs_lvgl_ui` support `no_std`. Embedded applications using the UI
@@ -164,7 +164,7 @@ provider combines the widgets and fonts requested by all consumers.
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.18.0"
+version = "0.19.0"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"

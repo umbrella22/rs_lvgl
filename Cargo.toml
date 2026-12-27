@@ -7,3 +7,6 @@ members = [
 ]
 
 resolver = "2"
+
+[workspace.package]
+rust-version = "1.101"

@@ -1,10 +1,10 @@
 [package]
 name = "rs_lvgl_sys"
 description = "Raw bindings to the LVGL C library (LVGL 9.6.x)."
-version = "0.18.0"
+version = "0.19.0"
 authors = ["Rafael Caricio <crates.lvgl-sys@caric.io>", "Nia Espera <a5b6@riseup.net>"]
 edition = "2021"
-rust-version = "1.88"
+rust-version.workspace = true
 license = "MIT"
 repository = "https://github.com/umbrella22/rs_lvgl"
 readme = "README.md"
@@ -27,15 +27,15 @@ name = "rs_lvgl_sys"
 cty = "0.2.2"
 
 [build-dependencies]
-cc = "1.2"
+cc = "1.16.0"
 # Use bindgen's default rustfmt output. Its optional prettyplease formatter
 # can resolve a different syn major when updating a downstream lockfile.
-bindgen = { version = "0.73", default-features = false, features = ["runtime", "logging"] }
+bindgen = { version = "0.73.2", default-features = false, features = ["runtime", "logging"] }
 
 # Integration tests compile the real build script to exercise its config patch.
 [dev-dependencies]
-cc = "1.2"
-bindgen = { version = "0.73", default-features = false, features = ["runtime", "logging"] }
+cc = "1.16.0"
+bindgen = { version = "0.73.2", default-features = false, features = ["runtime", "logging"] }
 
 [features]
 default = ["widgets-vendored", "fonts-vendored"]

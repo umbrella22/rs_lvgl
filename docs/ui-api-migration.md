@@ -1,23 +1,30 @@
-# Migrating from 0.13.0 to 0.18.0
+# Migrating from 0.13.0 to 0.19.0
 
-This guide covers the cumulative 0.14–0.18 changes. Use Rust 1.88 or newer.
+This guide covers the cumulative 0.14–0.19 changes. Use Rust 1.101 or newer.
 Upgrade all direct dependencies on the four crates together. Include any
-adapters with a direct `rs_lvgl_sys` dependency. An adapter pinned to 0.17
+adapters with a direct `rs_lvgl_sys` dependency. An adapter pinned to 0.18
 needs a compatible release or a source update. A Cargo patch alone cannot
 satisfy an incompatible version range.
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.18.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = { version = "0.18.0", default-features = false, features = ["alloc", "components"] }
+rs_lvgl = { version = "0.19.0", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = { version = "0.19.0", default-features = false, features = ["alloc", "components"] }
 ```
 
 Inspect `cargo tree -e features -i rs_lvgl_sys`
 for a single linked provider with the intended native capabilities. Existing
 additive presets and explicit configuration headers are unchanged. For native
-inspection use `escope-lvgl` 0.8 with the `native` feature and a single
-`rs_lvgl_sys` 0.18.x provider. An application-defined `TreeSource` can
+inspection use `escope-lvgl` 0.9 with the `native` feature and a single
+`rs_lvgl_sys` 0.19.x provider. An application-defined `TreeSource` can
 keep the adapter's native feature disabled.
+
+## From 0.18
+
+Install Rust 1.101 or newer, add your firmware target to that toolchain and
+rebuild after updating the four crates. The native provider still bundles
+LVGL 9.6.1. Widget calls and display configuration stay the same.
+If you need Rust 1.88, stay on rs_lvgl 0.18 and escope-lvgl 0.8 together.
 
 ## From 0.17
 

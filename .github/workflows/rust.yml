@@ -16,14 +16,19 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: stable
 
 jobs:
   msrv:
-    name: Minimum Rust 1.88
+    name: Minimum Rust 1.101
+    env:
+      RUSTUP_TOOLCHAIN: '1.101.0'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUSTUP_TOOLCHAIN }}
       - run: sudo apt-get update && sudo apt-get install -y clang libclang-dev g++
       - run: cargo check --workspace --locked
       - run: cargo check -p rs_lvgl --no-default-features --locked --lib

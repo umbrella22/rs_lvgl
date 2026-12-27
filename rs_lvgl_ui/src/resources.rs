@@ -114,11 +114,11 @@ impl ImageResource {
             || height == 0
             || stride < u32::from(width) * format.bytes_per_pixel() as u32
             || stride > u16::MAX as u32
-            || (format == rs_lvgl::ColorFormat::Rgb565 && stride % 2 != 0)
+            || (format == rs_lvgl::ColorFormat::Rgb565 && !stride.is_multiple_of(2))
             || row_alignment == 0
-            || stride % row_alignment != 0
+            || !stride.is_multiple_of(row_alignment)
             || alignment == 0
-            || pixels.as_ptr() as usize % alignment != 0
+            || !pixels.as_ptr().addr().is_multiple_of(alignment)
             || pixels.len() != bytes
             || bytes > u32::MAX as usize
         {

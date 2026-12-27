@@ -1,17 +1,17 @@
 [package]
 name = "rs_lvgl_codegen"
-version = "0.18.0"
+version = "0.19.0"
 description = "Code generation based on LVGL source code"
 authors = ["Rafael Caricio <crates.lvgl@caric.io>", "Nia Espera <a5b6@riseup.net>"]
 readme = "README.md"
 edition = "2021"
-rust-version = "1.88"
+rust-version.workspace = true
 license = "MIT"
 repository = "https://github.com/umbrella22/rs_lvgl"
 
 [dependencies]
-regex = "1.11"
-quote = "1.0.37"
-proc-macro2 = "1.0.60"
+regex = "1.13.2"
+quote = "1.0.47"
+proc-macro2 = "1.0.112"
 Inflector = "0.11.4"
-syn = { version = "3.0", features = ["full"]}
+syn = { version = "3.0.10", features = ["full"] }

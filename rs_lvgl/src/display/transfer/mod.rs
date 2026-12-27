@@ -27,15 +27,18 @@ pub fn copy_rgb565_swapped(src: &[u8], dst: &mut [u16]) -> Result<(), DisplayCon
     if src.len() != core::mem::size_of_val(dst) {
         return Err(DisplayConfigError::InvalidStride);
     }
+    let pairs = dst.len() / 2;
     let mut start = 0;
-    if src.as_ptr().cast::<u32>().is_aligned() && dst.as_ptr().cast::<u32>().is_aligned() {
-        let pairs = dst.len() / 2;
+    if let (Some(input), Some(output)) = (
+        src.as_ptr().try_cast_aligned::<u32>(),
+        dst.as_mut_ptr().try_cast_aligned::<u32>(),
+    ) {
         // SAFETY: disjoint initialized integer slices, aligned above. All
         // u32 bit patterns are valid and each pair occupies four bytes.
         let (input, output) = unsafe {
             (
-                core::slice::from_raw_parts(src.as_ptr().cast::<u32>(), pairs),
-                core::slice::from_raw_parts_mut(dst.as_mut_ptr().cast::<u32>(), pairs),
+                core::slice::from_raw_parts(input, pairs),
+                core::slice::from_raw_parts_mut(output, pairs),
             )
         };
         for (out, &v) in output.iter_mut().zip(input) {

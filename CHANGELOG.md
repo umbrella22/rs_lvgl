@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.19.0 — 2026-12-27
+
+- Raise the minimum Rust version to 1.101 across all four crates. Install
+  the matching Rust targets before rebuilding firmware. The public widget
+  API and vendored LVGL 9.6.1 remain unchanged.
+- Update all four crates together. Use a single `rs_lvgl_sys` 0.19.x
+  provider when linking native adapters. See the [migration guide](https://github.com/umbrella22/rs_lvgl/blob/v0.19.0/docs/ui-api-migration.md#from-018).
+- Replace the unmaintained `paste` macro dependency with `pastey`.
+- Use checked pointer casts for aligned RGB565 transfers. Unaligned rows
+  retain the byte-wise path. Check image stride and allocation alignment
+  with the standard library.
+
 ## 0.18.0 — 2026-12-24
 
 - Upgrade all four crates together. Native adapters must use one

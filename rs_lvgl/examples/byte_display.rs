@@ -19,8 +19,10 @@ fn main() {
             // SAFETY: this synchronous sink finishes every row read here and
             // never reenters LVGL or starts a transfer that outlives the callback.
             for row in unsafe { flush.rows() } {
-                assert!(row.chunks_exact(3).all(|bgr| bgr == [0, 0, 255]));
-                count.set(count.get() + row.len() / 3);
+                let (pixels, remainder) = row.as_chunks::<3>();
+                assert!(remainder.is_empty());
+                assert!(pixels.iter().all(|&bgr| bgr == [0, 0, 255]));
+                count.set(count.get() + pixels.len());
             }
         })
         .unwrap();

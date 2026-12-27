@@ -4,7 +4,7 @@ use core::fmt::Debug;
 use core::mem;
 #[cfg(any(lv_use_flex, lv_use_grid))]
 use cty::c_uint;
-use paste::paste;
+use pastey::paste;
 
 pub enum Themes {
     Pretty,

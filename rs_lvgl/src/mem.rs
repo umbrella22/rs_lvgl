@@ -34,17 +34,12 @@ impl<T> Box<T> {
         b.0.as_ptr()
     }
 
+    /// # Safety
+    /// Take ownership of the live allocation returned by `Box::into_raw`
+    /// exactly once. No alias may access the value through another owner.
     pub unsafe fn from_raw(ptr: *mut T) -> Self {
-        assert_eq!(
-            ptr as usize % mem::align_of::<T>(),
-            0,
-            "Memory address not aligned!"
-        );
-        Self({
-            NonNull::new(ptr).unwrap_or_else(|| {
-                panic!("Pointer was null");
-            })
-        })
+        assert!(ptr.is_aligned(), "Memory address not aligned!");
+        Self(NonNull::new(ptr).expect("Pointer was null"))
     }
 }
 
