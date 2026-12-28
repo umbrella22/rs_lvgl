@@ -489,3 +489,52 @@ fn custom_gauge_receives_action_props_without_replacement_or_tick() {
     drop(ui); drop(pointer);
     unsafe { display.delete(); }
 }
+
+#[test]
+fn browser_flush_writes_only_dirty_rgba_pixels() {
+    use rs_lvgl_sys as sys;
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
+    let _lock = fixture::LOCK.lock().unwrap();
+    // SAFETY: the fixture lock gives this test exclusive access to LVGL.
+    unsafe { rs_lvgl::deinit() };
+    rs_lvgl::init();
+    let pixels = Rc::new(RefCell::new(
+        vec![0u8; (WIDTH * HEIGHT * 4) as usize].into_boxed_slice(),
+    ));
+    let generation = Rc::new(Cell::new(0));
+    let display = browser::register_display(pixels.clone(), generation.clone()).unwrap();
+    // SAFETY: the display is live, all flushes finish inline and no aliases
+    // or render work survive its deletion.
+    unsafe {
+        let raw = display.raw().as_ptr();
+        let screen = sys::lv_display_get_screen_active(raw);
+        sys::lv_obj_set_style_bg_color(screen, sys::lv_color_make(0x23, 0x55, 0xaa), 0);
+        sys::lv_obj_set_style_bg_opa(screen, 255, 0);
+        sys::lv_refr_now(raw);
+        let expected = [0x23, 0x55, 0xaa, 255];
+        assert!(pixels.borrow().chunks_exact(4).all(|px| px == expected));
+        let before = generation.get();
+        pixels.borrow_mut().fill(0);
+        sys::lv_obj_invalidate_area(
+            screen,
+            &sys::lv_area_t {
+                x1: 13,
+                x2: 17,
+                y1: 7,
+                y2: 9,
+            },
+        );
+        sys::lv_refr_now(raw);
+        assert_eq!(generation.get(), before + 1);
+        for (i, px) in pixels.borrow().chunks_exact(4).enumerate() {
+            let (x, y) = (i % WIDTH as usize, i / WIDTH as usize);
+            let dirty = (13..=17).contains(&x) && (7..=9).contains(&y);
+            assert_eq!(px, if dirty { expected } else { [0; 4] }, "{x},{y}");
+        }
+        display.delete();
+        rs_lvgl::deinit();
+    }
+}

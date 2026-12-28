@@ -26,7 +26,7 @@ mod pages;
 #[cfg(not(target_os = "emscripten"))]
 mod runtime;
 
-#[cfg(target_os = "emscripten")]
+#[cfg(any(test, target_os = "emscripten"))]
 #[path = "studio/browser.rs"]
 pub mod browser;
 

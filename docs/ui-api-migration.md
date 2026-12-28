@@ -1,4 +1,4 @@
-# Migrating from 0.13.0 to 0.19.0
+# Migrating from 0.13.0 to 0.19.1
 
 This guide covers the cumulative 0.14–0.19 changes. Use Rust 1.101 or newer.
 Upgrade all direct dependencies on the four crates together. Include any
@@ -8,8 +8,8 @@ satisfy an incompatible version range.
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.19.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = { version = "0.19.0", default-features = false, features = ["alloc", "components"] }
+rs_lvgl = { version = "0.19.1", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = { version = "0.19.1", default-features = false, features = ["alloc", "components"] }
 ```
 
 Inspect `cargo tree -e features -i rs_lvgl_sys`

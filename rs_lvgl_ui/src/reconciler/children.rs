@@ -106,7 +106,7 @@ pub(super) fn reconcile_children<M: Clone + 'static>(
         }
         // Raw/custom code may have changed native order independently.
         if !in_native_order(parent, &old_children, first_index) {
-            reorder(&old_children, first_index, counters);
+            reorder(parent, &old_children, first_index, counters);
         }
         return Ok(old_children);
     }
@@ -178,7 +178,7 @@ pub(super) fn reconcile_children<M: Clone + 'static>(
 
     // Appends and removals often leave the remaining objects in order.
     if !in_native_order(parent, &result, first_index) {
-        reorder(&result, first_index, counters);
+        reorder(parent, &result, first_index, counters);
     }
     Ok(result)
 }
@@ -317,10 +317,48 @@ fn in_native_order<M: Clone + 'static>(
     })
 }
 
+/// LVGL scans siblings for each get_index. On large permutations, map the
+/// native child array back to desired positions using the LIS scratch space.
+fn native_positions<M: Clone + 'static>(
+    parent: NonNull<lv_obj_t>,
+    children: &[MountedNode<M>],
+    first_index: i32,
+    scratch: &mut Vec<usize>,
+) -> Vec<i32> {
+    let mut positions = Vec::with_capacity(children.len());
+    if children.len() >= 128 {
+        scratch.extend(0..children.len());
+        scratch.sort_unstable_by_key(|&i| children[i].obj);
+        positions.resize(children.len(), 0);
+        for native in 0..children.len() {
+            // SAFETY: the parent is live. No object moves during this scan.
+            let obj = unsafe {
+                rs_lvgl_sys::lv_obj_get_child(parent.as_ptr(), first_index + native as i32)
+            };
+            let Ok(slot) = scratch.binary_search_by_key(&obj, |&i| children[i].obj.as_ptr()) else {
+                // An unmanaged sibling may be interleaved with mounted children.
+                positions.clear();
+                break;
+            };
+            positions[scratch[slot]] = native as i32;
+        }
+        if !positions.is_empty() {
+            return positions;
+        }
+    }
+    for child in children {
+        // SAFETY: every mounted object is live and parented.
+        let index = unsafe { rs_lvgl_sys::lv_obj_get_index(child.obj.as_ptr()) };
+        positions.push(index - first_index);
+    }
+    positions
+}
+
 /// Move only the children that are not part of a longest increasing
 /// subsequence of their current positions. This preserves object identity and
 /// touches the minimum number of objects for the new order.
 fn reorder<M: Clone + 'static>(
+    parent: NonNull<lv_obj_t>,
     children: &[MountedNode<M>],
     first_index: i32,
     counters: &mut Counters,
@@ -328,13 +366,10 @@ fn reorder<M: Clone + 'static>(
     if children.len() < 2 {
         return;
     }
-    let mut current = Vec::with_capacity(children.len());
-    for child in children {
-        // SAFETY: every mounted object is live and parented.
-        let index = unsafe { rs_lvgl_sys::lv_obj_get_index(child.obj.as_ptr()) };
-        current.push(index - first_index);
-    }
-    let keep = lis_keep(&current);
+    let mut scratch = Vec::with_capacity(children.len());
+    let current = native_positions(parent, children, first_index, &mut scratch);
+    scratch.clear();
+    let keep = lis_keep(&current, scratch);
     // Insert each run from right to left, immediately before its next kept
     // sibling (or the end). Final absolute indices are not valid while other
     // children still have to move across the kept siblings.
@@ -362,14 +397,14 @@ fn reorder<M: Clone + 'static>(
 
 /// Indices kept in place: a longest strictly increasing subsequence of
 /// `values`, computed in O(n log n) with patience sorting.
-fn lis_keep(values: &[i32]) -> Vec<bool> {
+fn lis_keep(values: &[i32], mut tails: Vec<usize>) -> Vec<bool> {
     let mut keep = vec![false; values.len()];
     if values.is_empty() {
         return keep;
     }
     // `tails[k]` is the index of the smallest tail of an increasing
     // subsequence of length `k + 1`.
-    let mut tails: Vec<usize> = Vec::with_capacity(values.len());
+    debug_assert!(tails.is_empty());
     let mut previous = vec![usize::MAX; values.len()];
     for (i, value) in values.iter().enumerate() {
         let position = tails.partition_point(|&tail| values[tail] < *value);
@@ -401,16 +436,16 @@ mod tests {
     fn lis_marks_a_permutation_minimal_move_set() {
         // Move the first item to the end: only one element leaves the LIS.
         assert_eq!(
-            lis_keep(&[1, 2, 3, 4, 0]),
+            lis_keep(&[1, 2, 3, 4, 0], Vec::new()),
             vec![true, true, true, true, false]
         );
         // Move the last item to the front: only one element leaves the LIS.
         assert_eq!(
-            lis_keep(&[4, 0, 1, 2, 3]),
+            lis_keep(&[4, 0, 1, 2, 3], Vec::new()),
             vec![false, true, true, true, true]
         );
         // Swap the two ends: two elements leave the LIS.
-        let keep = lis_keep(&[4, 1, 2, 3, 0]);
+        let keep = lis_keep(&[4, 1, 2, 3, 0], Vec::new());
         assert_eq!(keep.iter().filter(|kept| !**kept).count(), 2);
     }
 }

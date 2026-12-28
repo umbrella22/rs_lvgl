@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.1 — 2026-12-28
+
+- Collect initial positions for large sibling reorders with indexed LVGL
+  reads and a sorted lookup table. Reuse the existing move planner's
+  scratch space. Stable lists skip the table, and unmanaged siblings
+  fall back to individual lookups. Native moves still use live positions.
+- Convert only dirty RGB888 rows to RGBA in the browser Studio example.
+  The public display callback contract and vendored LVGL are unchanged.
+- All four crates remain compatible with a single 0.19.x native provider.
+
 ## 0.19.0 — 2026-12-27
 
 - Raise the minimum Rust version to 1.101 across all four crates. Install

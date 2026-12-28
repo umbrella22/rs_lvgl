@@ -34,6 +34,37 @@ struct BrowserStudio {
     generation: Rc<Cell<u32>>,
 }
 
+pub(super) fn register_display(
+    pixels: Rc<RefCell<Box<[u8]>>>,
+    generation: Rc<Cell<u32>>,
+) -> Result<rs_lvgl::Display, rs_lvgl::DisplayConfigError> {
+    use rs_lvgl::{ColorFormat, DisplayBuffers, DisplayBuilder, PixelBuffer, RenderMode};
+
+    let format = ColorFormat::Rgb888;
+    let bytes = 10240 * format.bytes_per_pixel();
+    DisplayBuilder::new(WIDTH as u32, HEIGHT as u32)
+        .color_format(format)
+        .render_mode(RenderMode::Partial)
+        .buffers(DisplayBuffers::Single(PixelBuffer::Owned(
+            vec![0; bytes].into_boxed_slice(),
+        )))
+        .build(move |flush| {
+            let mut pixels = pixels.borrow_mut();
+            let x = flush.area.x1 as usize;
+            let y = flush.area.y1 as usize;
+            // SAFETY: LVGL owns the synchronous flush. No reentry or retained
+            // row borrows. rows() skips stride padding and starts at the dirty x.
+            for (dy, row) in unsafe { flush.rows() }.enumerate() {
+                let offset = ((y + dy) * WIDTH as usize + x) * 4;
+                let rgba = &mut pixels[offset..offset + row.len() / 3 * 4];
+                for (out, bgr) in rgba.chunks_exact_mut(4).zip(row.chunks_exact(3)) {
+                    out.copy_from_slice(&[bgr[2], bgr[1], bgr[0], 255]);
+                }
+            }
+            generation.set(generation.get().wrapping_add(1));
+        })
+}
+
 impl BrowserStudio {
     fn new() -> Result<Self, String> {
         rs_lvgl::init();
@@ -49,29 +80,9 @@ impl BrowserStudio {
             )),
             generation: Rc::new(Cell::new(0)),
         };
-        let pixels = state.pixels.clone();
-        let generation = state.generation.clone();
         state.display = Some(
-            rs_lvgl::Display::register::<_, 10240>(WIDTH as u32, HEIGHT as u32, move |refresh| {
-                let mut pixels = pixels.borrow_mut();
-                let area = &refresh.area;
-                let row_width = (area.x2 - area.x1 + 1) as usize;
-                for y in area.y1..=area.y2 {
-                    for x in area.x1..=area.x2 {
-                        let color = refresh.colors
-                            [(y - area.y1) as usize * row_width + (x - area.x1) as usize];
-                        let offset = ((y * WIDTH + x) * 4) as usize;
-                        pixels[offset..offset + 4].copy_from_slice(&[
-                            color.r(),
-                            color.g(),
-                            color.b(),
-                            255,
-                        ]);
-                    }
-                }
-                generation.set(generation.get().wrapping_add(1));
-            })
-            .map_err(|error| error.to_string())?,
+            register_display(state.pixels.clone(), state.generation.clone())
+                .map_err(|error| error.to_string())?,
         );
         state.ui = Some(
             Ui::new(state.display.as_ref().unwrap(), palette(false)).map_err(|e| e.to_string())?,

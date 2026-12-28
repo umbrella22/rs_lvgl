@@ -293,38 +293,54 @@ fn render_decisions_merge_and_preserve_dirty_overlay_and_first_mount() {
 fn stable_children_restore_externally_changed_native_order() {
     let _guard = lock();
     let display = init();
-    struct Page;
+    struct Page(i32);
     impl App for Page {
         type Action = ();
         fn update(&mut self, _: ()) {}
         fn view(&self, _: &Theme) -> View<()> {
-            column((0..3).map(|id| label_static("fixed").key(Key::Id(id))))
+            column((0..self.0).map(|id| label_static("fixed").key(Key::Id(id as u64))))
         }
     }
-    let mut ui = Ui::new(&display, theme()).unwrap();
-    ui.mount(&Page).unwrap();
-    let nodes = [
-        child(app_root(), 0),
-        child(app_root(), 1),
-        child(app_root(), 2),
-    ];
-    ui.update(&Page).unwrap();
-    assert_eq!(ui.stats().moved_nodes, 0);
-    // SAFETY: these live siblings belong to the mounted column.
-    unsafe {
-        rs_lvgl_sys::lv_obj_move_to_index(nodes[2].as_ptr(), 0);
+    for count in [3, 128] {
+        let mut ui = Ui::new(&display, theme()).unwrap();
+        let page = Page(count);
+        ui.mount(&page).unwrap();
+        let nodes: Vec<_> = (0..count).map(|i| child(app_root(), i)).collect();
+        ui.update(&page).unwrap();
+        let before = ui.stats();
+        assert_eq!(before.moved_nodes, 0);
+        // SAFETY: these live siblings belong to the mounted column.
+        unsafe {
+            rs_lvgl_sys::lv_obj_move_to_index(nodes.last().unwrap().as_ptr(), 0);
+        }
+        ui.update(&page).unwrap();
+        for (index, node) in nodes.iter().enumerate() {
+            assert_eq!(*node, child(app_root(), index as i32));
+        }
+        assert_eq!(ui.stats().moved_nodes, 1);
+        assert_eq!(ui.stats().created_nodes, before.created_nodes);
+        assert_eq!(ui.stats().deleted_nodes, before.deleted_nodes);
+
+        // An unmanaged prefix invalidates the permutation assumption. Recover
+        // the actual mounted positions without moving or owning the extra child.
+        // SAFETY: the column stays mounted until the extra object is deleted.
+        let extra = unsafe {
+            let obj = rs_lvgl_sys::lv_obj_create(app_root().as_ptr());
+            assert!(!obj.is_null());
+            rs_lvgl_sys::lv_obj_move_to_index(obj, 0);
+            rs_lvgl_sys::lv_obj_move_to_index(nodes[1].as_ptr(), 1);
+            obj
+        };
+        ui.update(&page).unwrap();
+        assert_eq!(child(app_root(), 0).as_ptr(), extra);
+        for (index, node) in nodes.iter().enumerate() {
+            assert_eq!(*node, child(app_root(), index as i32 + 1));
+        }
+        assert_eq!(ui.stats().moved_nodes, 2);
+        // SAFETY: extra is live and is not managed by Ui.
+        unsafe { rs_lvgl_sys::lv_obj_delete(extra) };
+        ui.unmount();
     }
-    ui.update(&Page).unwrap();
-    assert_eq!(
-        nodes,
-        [
-            child(app_root(), 0),
-            child(app_root(), 1),
-            child(app_root(), 2)
-        ]
-    );
-    assert!(ui.stats().moved_nodes > 0);
-    ui.unmount();
 }
 
 #[cfg(feature = "widget-textarea")]

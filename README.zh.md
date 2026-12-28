@@ -1,6 +1,6 @@
 # rs_lvgl
 
-构建 rs_lvgl 0.19.0 需要 Rust 1.101 或更高版本。
+构建 rs_lvgl 0.19.1 需要 Rust 1.101 或更高版本。
 请同步升级四个 crate，详见[从 0.13.0 升级的迁移指南](docs/ui-api-migration.md)。
 平台时钟和堆准备好后，先在 UI 线程调用 `rs_lvgl::init()`，再创建显示和控件。
 如果要独占事件循环，用 `Lvgl::init` 启动或用 `Lvgl::attach` 接管已初始化的实例，再用 `step` 驱动定时器。
@@ -84,8 +84,8 @@ cargo run -p rs_lvgl_ui --example studio --features showcase
 
 ```toml
 [dependencies]
-rs_lvgl = { version = "0.19.0", default-features = false, features = ["alloc"] }
-rs_lvgl_ui = "0.19.0"
+rs_lvgl = { version = "0.19.1", default-features = false, features = ["alloc"] }
+rs_lvgl_ui = "0.19.1"
 ```
 
 `rs_lvgl` 和 `rs_lvgl_ui` 支持 `no_std`。在嵌入式设备上使用 UI 层时，
@@ -151,7 +151,7 @@ UI 层提供惰性条件组合、语义事件、组件插槽、`typed::...` 构�
 
 ```toml
 [dependencies.rs_lvgl_ui]
-version = "0.19.0"
+version = "0.19.1"
 default-features = false
 features = [
     "alloc", "components", "widget-slider", "widget-switch", "font-montserrat-16"
